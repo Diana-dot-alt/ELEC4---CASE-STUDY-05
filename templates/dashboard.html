@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#10233f">
+  <title>Dashboard | PSU Part-Time Payroll</title>
+  <link rel="stylesheet" href="../static/css/style.css">
+  <script src="../static/js/main.js" defer></script>
+</head>
+<body class="dashboard-page">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <div class="app-shell" id="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+      <div class="sidebar-top">
+        <a class="brand-lockup" href="dashboard.html" aria-label="PSU Payroll dashboard">
+          <span class="brand-mark" aria-hidden="true">P</span>
+          <span class="brand-copy">
+            <strong>PSU Payroll</strong>
+            <small>Staff workspace</small>
+          </span>
+        </a>
+        <button class="icon-button sidebar-close" type="button" aria-label="Close navigation" data-sidebar-toggle>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+
+      <div class="sidebar-section-label">WORKSPACE</div>
+      <nav class="side-nav">
+        <a class="nav-link active" href="dashboard.html" aria-current="page">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg>
+          <span>Dashboard</span>
+        </a>
+        <a class="nav-link" href="employees/index.html">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm13 10v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Employees</span>
+          <span class="nav-count">6</span>
+        </a>
+        <a class="nav-link" href="time_records/index.html">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18m-9 4v3l2 1"/></svg>
+          <span>Time records</span>
+        </a>
+        <a class="nav-link" href="payroll/index.html">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18m-13 5h4"/></svg>
+          <span>Payroll</span>
+        </a>
+        <a class="nav-link" href="payroll/review.html">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12.5 10.5 15 16 9.5"/><circle cx="12" cy="12" r="9"/></svg>
+          <span>Review &amp; approval</span>
+        </a>
+        <a class="nav-link" href="payroll/payslips.html">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l5 5v13H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v6h6M8 13h8m-8 4h8"/></svg>
+          <span>Payslips</span>
+        </a>
+        <a class="nav-link" href="reports/index.html">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="m18 9-5 5-4-4-4 4m13-9v4h-4"/></svg>
+          <span>Reports</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-section-label sidebar-section-spaced">MANAGE</div>
+      <nav class="side-nav">
+        <a class="nav-link" href="rates/index.html">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.7-1.4-2.4L7.3 15a8 8 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.7-1L11 7.4h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a8 8 0 0 1-.1 2Z" transform="translate(-1 -1) scale(1.08)"/></svg>
+          <span>Rate configuration</span>
+        </a>
+        <a class="nav-link" href="reports/index.html#audit-logs">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v5c0 5 3.4 8.5 8 10 4.6-1.5 8-5 8-10V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>
+          <span>Audit logs</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-spacer"></div>
+      <div class="sidebar-demo-card">
+        <span class="demo-card-icon" aria-hidden="true">✦</span>
+        <strong>Frontend demo</strong>
+        <p>Sample data only. No payroll is processed.</p>
+      </div>
+      <a class="nav-link sidebar-logout" href="login.html" aria-label="Return to demo sign in">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3m9-9h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg>
+        <span>Exit demo</span>
+      </a>
+    </aside>
+
+    <button class="sidebar-scrim" type="button" aria-label="Close navigation" data-sidebar-toggle></button>
+
+    <main class="main-content" id="main-content" tabindex="-1">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-button menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar" data-sidebar-toggle>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <div class="breadcrumb"><span>Workspace</span><span class="breadcrumb-divider">/</span><strong>Dashboard</strong></div>
+        </div>
+        <div class="topbar-actions">
+          <span class="today-date" id="today-date"></span>
+          <div class="dropdown-wrap">
+            <button class="icon-button notification-button" type="button" aria-label="Notifications" aria-expanded="false" aria-controls="notification-menu" data-dropdown-toggle="notification-menu">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4"/></svg>
+              <span class="notification-dot"></span>
+            </button>
+            <div class="dropdown-menu notification-menu" id="notification-menu" hidden>
+              <strong>Notifications</strong>
+              <p><span class="dropdown-unread"></span> One payroll run is waiting for review.</p>
+              <p class="dropdown-muted">You’re all caught up in this demo.</p>
+            </div>
+          </div>
+          <div class="profile-divider"></div>
+          <div class="dropdown-wrap">
+            <button class="profile-button" type="button" aria-expanded="false" aria-controls="profile-menu" data-dropdown-toggle="profile-menu">
+              <span class="avatar" aria-hidden="true">MC</span>
+              <span class="profile-copy"><strong>Maria Clara</strong><small>Payroll Clerk</small></span>
+              <svg class="chevron-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+            </button>
+            <div class="dropdown-menu profile-menu" id="profile-menu" hidden>
+              <strong>Demo account</strong>
+              <a href="#" data-demo-nav="Profile settings">Profile settings</a>
+              <a href="login.html">Exit demo</a>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="page-content">
+        <section class="page-heading">
+          <div>
+            <span class="eyebrow">OVERVIEW</span>
+            <h1>Good morning, Maria <span aria-hidden="true">☀</span></h1>
+            <p>Here’s what’s happening with your payroll workspace.</p>
+          </div>
+          <div class="period-pill"><span class="period-dot"></span> Current period <strong>Nov 16 – 30, 2026</strong></div>
+        </section>
+
+        <div class="demo-banner" role="note">
+          <span class="demo-banner-icon" aria-hidden="true">i</span>
+          <p><strong>Preview environment</strong> — all figures and staff details below are fictional sample data.</p>
+          <button class="banner-dismiss" type="button" aria-label="Dismiss demo notice" data-dismiss-banner>×</button>
+        </div>
+
+        <section class="stats-grid" aria-label="Payroll overview">
+          <article class="stat-card">
+            <div class="stat-card-top"><span class="stat-icon stat-icon-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm13 10v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span class="stat-menu" aria-hidden="true">···</span></div>
+            <p class="stat-label">Total employees</p>
+            <div class="stat-value">6</div>
+            <p class="stat-caption"><span class="positive-change">↗ 2</span> added this month</p>
+          </article>
+          <article class="stat-card">
+            <div class="stat-card-top"><span class="stat-icon stat-icon-violet"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18m-13 5h4"/></svg></span><span class="stat-menu" aria-hidden="true">···</span></div>
+            <p class="stat-label">Payroll this period</p>
+            <div class="stat-value">₱84,250.00</div>
+            <p class="stat-caption"><span class="neutral-change">For Nov 16 – 30</span></p>
+          </article>
+          <article class="stat-card">
+            <div class="stat-card-top"><span class="stat-icon stat-icon-amber"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span class="stat-menu" aria-hidden="true">···</span></div>
+            <p class="stat-label">Pending approvals</p>
+            <div class="stat-value">3</div>
+            <p class="stat-caption"><span class="pending-caption">Needs Office Head review</span></p>
+          </article>
+          <article class="stat-card">
+            <div class="stat-card-top"><span class="stat-icon stat-icon-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20m5-15H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span><span class="stat-menu" aria-hidden="true">···</span></div>
+            <p class="stat-label">Total payroll</p>
+            <div class="stat-value">₱162,480.00</div>
+            <p class="stat-caption"><span class="positive-change">↗ 8.4%</span> vs. previous period</p>
+          </article>
+        </section>
+
+        <section class="content-grid">
+          <article class="panel activity-panel">
+            <div class="panel-heading">
+              <div><h2>Recent payroll activities</h2><p>Latest updates across your workspace</p></div>
+              <button class="button button-outline button-small" type="button" data-demo-nav="All activity">View all</button>
+            </div>
+            <div class="table-wrap">
+              <table class="activity-table">
+                <thead><tr><th>ACTIVITY</th><th>PERIOD</th><th>DATE</th><th>STATUS</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td><span class="table-avatar avatar-blue">JD</span><span class="activity-name"><strong>Payroll run #PR-2026-011</strong><small>Prepared by Maria Clara</small></span></td>
+                    <td>Nov 16 – 30</td><td>Nov 30, 2026</td><td><span class="status-badge status-review"><span></span>In review</span></td>
+                  </tr>
+                  <tr>
+                    <td><span class="table-avatar avatar-purple">AR</span><span class="activity-name"><strong>Payroll run #PR-2026-010</strong><small>Prepared by Ana Reyes</small></span></td>
+                    <td>Nov 1 – 15</td><td>Nov 15, 2026</td><td><span class="status-badge status-approved"><span></span>Approved</span></td>
+                  </tr>
+                  <tr>
+                    <td><span class="table-avatar avatar-orange">LM</span><span class="activity-name"><strong>Time records imported</strong><small>24 records · timesheet_nov.csv</small></span></td>
+                    <td>Nov 16 – 30</td><td>Nov 29, 2026</td><td><span class="status-badge status-complete"><span></span>Completed</span></td>
+                  </tr>
+                  <tr>
+                    <td><span class="table-avatar avatar-green">MC</span><span class="activity-name"><strong>Payroll run #PR-2026-009</strong><small>Prepared by Maria Clara</small></span></td>
+                    <td>Oct 16 – 31</td><td>Oct 31, 2026</td><td><span class="status-badge status-approved"><span></span>Approved</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="panel summary-panel">
+            <div class="panel-heading">
+              <div><h2>Payroll summary</h2><p>Last 6 payroll periods</p></div>
+              <button class="select-button" type="button" data-demo-nav="Payroll summary period">6 months <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>
+            </div>
+            <div class="chart-total"><strong>₱486,720</strong><span>Paid across 6 periods</span></div>
+            <div class="chart" role="img" aria-label="Illustrative payroll summary bar chart for June through November">
+              <div class="chart-gridline chart-gridline-one"><span>₱100k</span></div>
+              <div class="chart-gridline chart-gridline-two"><span>₱50k</span></div>
+              <div class="chart-gridline chart-gridline-three"><span>₱0</span></div>
+              <div class="chart-bars">
+                <div class="chart-column"><span class="chart-bar" style="height: 47%"></span><small>JUN</small></div>
+                <div class="chart-column"><span class="chart-bar" style="height: 61%"></span><small>JUL</small></div>
+                <div class="chart-column"><span class="chart-bar" style="height: 55%"></span><small>AUG</small></div>
+                <div class="chart-column"><span class="chart-bar" style="height: 72%"></span><small>SEP</small></div>
+                <div class="chart-column"><span class="chart-bar" style="height: 67%"></span><small>OCT</small></div>
+                <div class="chart-column"><span class="chart-bar chart-bar-current" style="height: 86%"></span><small>NOV</small></div>
+              </div>
+            </div>
+            <div class="chart-legend"><span></span> Total payroll <small>Illustrative sample</small></div>
+          </article>
+        </section>
+
+        <section class="quick-actions-section">
+          <div class="section-title-row"><div><h2>Quick actions</h2><p>Common tasks for your workflow</p></div></div>
+          <div class="quick-actions-grid">
+            <button class="quick-action-card" type="button" data-goto="employees/index.html?action=add">
+              <span class="quick-action-icon quick-icon-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm11-3v6m-3-3h6"/></svg></span>
+              <span><strong>Add employee</strong><small>Create a staff profile</small></span>
+              <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+            </button>
+            <button class="quick-action-card" type="button" data-demo-nav="Import time records">
+              <span class="quick-action-icon quick-icon-violet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/></svg></span>
+              <span><strong>Import time records</strong><small>Upload a CSV timesheet</small></span>
+              <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+            </button>
+            <button class="quick-action-card" type="button" data-goto="payroll/index.html">
+              <span class="quick-action-icon quick-icon-green"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18m-13 5h4"/></svg></span>
+              <span><strong>Run payroll</strong><small>Start a payroll calculation</small></span>
+              <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+            </button>
+            <button class="quick-action-card" type="button" data-goto="portal/index.html">
+              <span class="quick-action-icon quick-icon-violet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>
+              <span><strong>Employee portal</strong><small>Preview the staff self-service view</small></span>
+              <svg class="action-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+            </button>
+          </div>
+        </section>
+
+        <footer class="dashboard-footer">
+          <span>PSU Part-Time Staff Payroll · ELEC4 frontend demo</span>
+          <span>Fictional data · No real payroll processing</span>
+        </footer>
+      </div>
+    </main>
+  </div>
+  <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>

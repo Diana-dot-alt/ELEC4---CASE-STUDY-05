@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en" class="review-document">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#10233f">
+  <title>Payroll Review | PSU Part-Time Payroll</title>
+  <link rel="stylesheet" href="../../static/css/style.css">
+  <script src="../../static/js/main.js" defer></script>
+</head>
+<body class="dashboard-page payroll-page review-page">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <div class="app-shell" id="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+      <div class="sidebar-top">
+        <a class="brand-lockup" href="../dashboard.html" aria-label="PSU Payroll dashboard">
+          <span class="brand-mark" aria-hidden="true">P</span>
+          <span class="brand-copy"><strong>PSU Payroll</strong><small>Staff workspace</small></span>
+        </a>
+        <button class="icon-button sidebar-close" type="button" aria-label="Close navigation" data-sidebar-toggle>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+
+      <div class="sidebar-section-label">WORKSPACE</div>
+      <nav class="side-nav">
+        <a class="nav-link" href="../dashboard.html">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg>
+          <span>Dashboard</span>
+        </a>
+        <a class="nav-link" href="../employees/index.html">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm13 10v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Employees</span>
+          <span class="nav-count">6</span>
+        </a>
+        <a class="nav-link" href="../time_records/index.html">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18m-9 4v3l2 1"/></svg>
+          <span>Time records</span>
+        </a>
+        <a class="nav-link" href="index.html">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18m-13 5h4"/></svg>
+          <span>Payroll computation</span>
+        </a>
+        <a class="nav-link active" href="review.html" aria-current="page">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12.5 10.5 15 16 9.5"/><circle cx="12" cy="12" r="9"/></svg>
+          <span>Review &amp; approval</span>
+        </a>
+        <a class="nav-link" href="payslips.html">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l5 5v13H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v6h6M8 13h8m-8 4h8"/></svg>
+          <span>Payslips</span>
+        </a>
+        <a class="nav-link" href="../reports/index.html">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="m18 9-5 5-4-4-4 4m13-9v4h-4"/></svg>
+          <span>Reports</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-section-label sidebar-section-spaced">MANAGE</div>
+      <nav class="side-nav">
+        <a class="nav-link" href="../rates/index.html">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.7-1.4-2.4L7.3 15a8 8 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.7-1L11 7.4h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a8 8 0 0 1-.1 2Z" transform="translate(-1 -1) scale(1.08)"/></svg>
+          <span>Rate configuration</span>
+        </a>
+        <a class="nav-link" href="../reports/index.html#audit-logs">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v5c0 5 3.4 8.5 8 10 4.6-1.5 8-5 8-10V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>
+          <span>Audit logs</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-spacer"></div>
+      <div class="sidebar-demo-card">
+        <span class="demo-card-icon" aria-hidden="true">✦</span>
+        <strong>Frontend demo</strong>
+        <p>Approval changes only a temporary demo status.</p>
+      </div>
+      <a class="nav-link sidebar-logout" href="../login.html" aria-label="Return to demo sign in">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3m9-9h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg>
+        <span>Exit demo</span>
+      </a>
+    </aside>
+
+    <button class="sidebar-scrim" type="button" aria-label="Close navigation" data-sidebar-toggle></button>
+
+    <main class="main-content" id="main-content" tabindex="-1">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-button menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar" data-sidebar-toggle>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <div class="breadcrumb"><a href="../dashboard.html">Workspace</a><span class="breadcrumb-divider">/</span><strong>Review &amp; approval</strong></div>
+        </div>
+        <div class="topbar-actions">
+          <span class="today-date" id="today-date"></span>
+          <div class="dropdown-wrap">
+            <button class="icon-button notification-button" type="button" aria-label="Notifications" aria-expanded="false" aria-controls="notification-menu" data-dropdown-toggle="notification-menu">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4"/></svg>
+              <span class="notification-dot"></span>
+            </button>
+            <div class="dropdown-menu notification-menu" id="notification-menu" hidden>
+              <strong>Notifications</strong><p><span class="dropdown-unread"></span> One payroll run is waiting for review.</p>
+              <p class="dropdown-muted">You’re all caught up in this demo.</p>
+            </div>
+          </div>
+          <div class="profile-divider"></div>
+          <div class="dropdown-wrap">
+            <button class="profile-button" type="button" aria-expanded="false" aria-controls="profile-menu" data-dropdown-toggle="profile-menu">
+              <span class="avatar" aria-hidden="true">JR</span>
+              <span class="profile-copy"><strong>Jose Ramos</strong><small>Office Head</small></span>
+              <svg class="chevron-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+            </button>
+            <div class="dropdown-menu profile-menu" id="profile-menu" hidden>
+              <strong>Demo account</strong>
+              <a href="#" data-demo-nav="Profile settings">Profile settings</a>
+              <a href="../login.html">Exit demo</a>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="page-content payroll-content review-content">
+        <section class="page-heading payroll-page-heading">
+          <div>
+            <span class="eyebrow">WORKSPACE / PAYROLL</span>
+            <h1>Payroll review &amp; approval</h1>
+            <p>Review payroll summaries and record a demo approval decision.</p>
+          </div>
+          <a class="button button-outline button-small review-back-link" href="index.html">Back to computation</a>
+        </section>
+
+        <div class="demo-banner review-demo-banner" role="note">
+          <span class="demo-banner-icon" aria-hidden="true">i</span>
+          <p><strong>Fictional review queue.</strong> These seeded runs and decisions are temporary and reset when this page reloads. Approval does not release funds, generate payslips, or create official payroll records.</p>
+          <button class="banner-dismiss" type="button" aria-label="Dismiss demo notice" data-dismiss-banner>×</button>
+        </div>
+
+        <section class="review-summary-grid" aria-label="Payroll review status">
+          <article class="review-summary-card">
+            <span class="review-summary-icon review-icon-amber"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+            <span><small>Pending review</small><strong id="review-pending-count">0</strong></span>
+          </article>
+          <article class="review-summary-card">
+            <span class="review-summary-icon review-icon-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></span>
+            <span><small>Approved runs</small><strong id="review-approved-count">0</strong></span>
+          </article>
+          <article class="review-summary-card">
+            <span class="review-summary-icon review-icon-rose"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></span>
+            <span><small>Returned for changes</small><strong id="review-returned-count">0</strong></span>
+          </article>
+          <article class="review-summary-card">
+            <span class="review-summary-icon review-icon-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20m5-15H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
+            <span><small>Net pay under review</small><strong id="review-pending-total">₱0.00</strong></span>
+          </article>
+        </section>
+
+        <section class="panel review-queue-panel" aria-labelledby="review-queue-title">
+          <div class="review-queue-heading">
+            <div>
+              <span class="eyebrow">PAYROLL WORKFLOW</span>
+              <h2 id="review-queue-title">Payroll runs</h2>
+              <p>Open a run to inspect its employee-level totals and make a review decision.</p>
+            </div>
+            <span class="demo-only-tag"><span></span> Demo workflow</span>
+          </div>
+          <div class="review-toolbar">
+            <label class="review-search">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+              <span class="sr-only">Search payroll runs</span>
+              <input id="review-search" type="search" placeholder="Search run ID or period" autocomplete="off">
+            </label>
+            <label class="sr-only" for="review-status-filter">Filter by review status</label>
+            <select class="review-status-filter" id="review-status-filter">
+              <option value="">All statuses</option>
+              <option value="In Review">Pending review</option>
+              <option value="Approved">Approved</option>
+              <option value="Returned">Returned</option>
+            </select>
+            <button class="button button-outline button-small" type="button" data-clear-review-filters>Clear filters</button>
+          </div>
+          <div class="review-table-wrap">
+            <table class="review-table">
+              <thead>
+                <tr><th>RUN</th><th>PAY PERIOD</th><th>EMPLOYEES</th><th>GROSS PAY</th><th>NET PAY</th><th>PREPARED BY</th><th>STATUS</th><th><span class="sr-only">Action</span></th></tr>
+              </thead>
+              <tbody id="review-run-table-body"></tbody>
+            </table>
+            <div class="review-empty-state" id="review-empty-state" hidden>
+              <strong>No payroll runs found</strong>
+              <p>Try changing your search or status filter.</p>
+              <button class="button button-outline button-small" type="button" data-clear-review-filters>Clear filters</button>
+            </div>
+          </div>
+          <div class="review-table-footer">
+            <span>Showing <strong id="review-visible-count">0</strong> of <strong id="review-total-count">0</strong> payroll runs</span>
+            <span>Decisions are temporary demo state</span>
+          </div>
+        </section>
+
+        <section class="review-guidance-panel" aria-label="Review guidance">
+          <span class="review-guidance-icon" aria-hidden="true">i</span>
+          <p><strong>Review before deciding.</strong> Confirm the period, staff count, time records, rate set, and deduction totals. Returning a run requires a note for the fictional payroll clerk.</p>
+          <a href="../time_records/index.html">Review time records <span aria-hidden="true">↗</span></a>
+        </section>
+
+        <footer class="dashboard-footer">
+          <span>PSU Part-Time Staff Payroll · ELEC4 frontend demo</span>
+          <span>Fictional data · No real payroll processing</span>
+        </footer>
+      </div>
+    </main>
+  </div>
+
+  <dialog class="review-dialog" id="payroll-review-dialog" aria-labelledby="review-dialog-title">
+    <div class="review-dialog-content">
+      <div class="dialog-heading">
+        <div>
+          <span class="eyebrow">PAYROLL RUN REVIEW</span>
+          <h2 id="review-dialog-title">Review payroll run</h2>
+          <p id="review-dialog-subtitle">Inspect the run details before making a decision.</p>
+        </div>
+        <button class="icon-button dialog-close" type="button" aria-label="Close review" data-close-review>×</button>
+      </div>
+
+      <div class="review-detail-grid">
+        <div><small>Pay period</small><strong id="review-detail-period">—</strong></div>
+        <div><small>Prepared by</small><strong id="review-detail-preparer">—</strong></div>
+        <div><small>Rate set</small><strong id="review-detail-rates">—</strong></div>
+        <div><small>Run status</small><strong id="review-detail-status">—</strong></div>
+      </div>
+
+      <div class="review-detail-totals" aria-label="Run totals">
+        <span><small>Employees</small><strong id="review-detail-employee-count">0</strong></span>
+        <span><small>Gross pay</small><strong id="review-detail-gross">₱0.00</strong></span>
+        <span><small>Deductions</small><strong id="review-detail-deductions">₱0.00</strong></span>
+        <span><small>Net pay</small><strong id="review-detail-net">₱0.00</strong></span>
+      </div>
+
+      <div class="review-detail-table-wrap">
+        <table class="review-detail-table">
+          <thead><tr><th>EMPLOYEE</th><th>HOURS</th><th>GROSS</th><th>SSS</th><th>PHILHEALTH</th><th>PAG-IBIG</th><th>TAX</th><th>NET</th></tr></thead>
+          <tbody id="review-detail-table-body"></tbody>
+        </table>
+      </div>
+      <p class="review-existing-note" id="review-existing-note" hidden></p>
+
+      <div class="review-approval-confirm" id="review-approval-confirm" hidden>
+        <p><strong>Approve this demo run?</strong> This only changes its status to Approved. It does not release funds or create official payroll records.</p>
+        <div class="dialog-actions">
+          <button class="button button-outline" type="button" data-cancel-approve>Cancel</button>
+          <button class="button button-primary" type="button" data-confirm-approve>Confirm approval</button>
+        </div>
+      </div>
+
+      <form class="review-return-form" id="review-return-form" hidden>
+        <label class="form-field" for="review-return-note">Reason for returning this run
+          <textarea id="review-return-note" name="review-return-note" rows="3" minlength="10" maxlength="400" placeholder="Describe what the payroll clerk should check or correct." required></textarea>
+        </label>
+        <p class="review-return-help">A clear note helps the preparer understand what needs correction.</p>
+        <div class="dialog-actions">
+          <button class="button button-outline" type="button" data-cancel-return>Cancel</button>
+          <button class="button button-primary" type="submit">Return for changes</button>
+        </div>
+      </form>
+
+      <div class="review-dialog-actions" id="review-dialog-actions">
+        <button class="button button-outline" type="button" data-close-review>Close</button>
+        <span class="review-decision-buttons">
+          <button class="button button-outline review-return-button" type="button" data-start-return>Return for changes</button>
+          <button class="button button-primary" type="button" data-start-approve>Approve payroll</button>
+        </span>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>

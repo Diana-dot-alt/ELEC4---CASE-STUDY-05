@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en" class="portal-document">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#10233f">
+  <title>Employee Portal | PSU Part-Time Payroll</title>
+  <link rel="stylesheet" href="../../static/css/style.css">
+  <script src="../../static/js/main.js" defer></script>
+</head>
+<body class="dashboard-page payslips-page portal-page">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <div class="app-shell" id="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Employee portal navigation">
+      <div class="sidebar-top">
+        <a class="brand-lockup" href="../dashboard.html" aria-label="PSU Payroll staff workspace">
+          <span class="brand-mark" aria-hidden="true">P</span>
+          <span class="brand-copy"><strong>PSU Payroll</strong><small>Employee portal</small></span>
+        </a>
+        <button class="icon-button sidebar-close" type="button" aria-label="Close navigation" data-sidebar-toggle>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+
+      <div class="sidebar-section-label">MY WORKSPACE</div>
+      <nav class="side-nav">
+        <a class="nav-link active" href="#overview" aria-current="page" data-portal-tab="overview">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg>
+          <span>My overview</span>
+        </a>
+        <a class="nav-link" href="#time-records" data-portal-tab="time-records">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18m-9 4v3l2 1"/></svg>
+          <span>My time records</span>
+        </a>
+        <a class="nav-link" href="#payslips" data-portal-tab="payslips">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l5 5v13H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v6h6M8 13h8m-8 4h8"/></svg>
+          <span>My payslips</span>
+        </a>
+        <a class="nav-link" href="#profile" data-portal-tab="profile">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+          <span>My profile</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-spacer"></div>
+      <div class="sidebar-demo-card">
+        <span class="demo-card-icon" aria-hidden="true">✦</span>
+        <strong>Employee demo</strong>
+        <p>Fictional, temporary sample information. This portal does not verify accounts.</p>
+      </div>
+      <a class="nav-link sidebar-logout" href="../dashboard.html" aria-label="Return to staff workspace">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3m9-9h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg>
+        <span>Staff workspace</span>
+      </a>
+    </aside>
+
+    <button class="sidebar-scrim" type="button" aria-label="Close navigation" data-sidebar-toggle></button>
+
+    <main class="main-content" id="main-content" tabindex="-1">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-button menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar" data-sidebar-toggle>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <div class="breadcrumb"><a href="../dashboard.html">Staff workspace</a><span class="breadcrumb-divider">/</span><strong>Employee portal</strong></div>
+        </div>
+        <div class="topbar-actions">
+          <span class="today-date" id="today-date"></span>
+          <div class="profile-divider"></div>
+          <div class="dropdown-wrap">
+            <button class="profile-button" type="button" aria-expanded="false" aria-controls="profile-menu" data-dropdown-toggle="profile-menu">
+              <span class="avatar" aria-hidden="true">AM</span>
+              <span class="profile-copy"><strong>Alyssa Mendoza</strong><small>Part-time employee</small></span>
+              <svg class="chevron-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+            </button>
+            <div class="dropdown-menu profile-menu" id="profile-menu" hidden>
+              <strong>Fictional demo profile</strong>
+              <a href="#profile" data-portal-tab="profile">View my profile</a>
+              <a href="../dashboard.html">Return to staff workspace</a>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="page-content portal-content">
+        <section class="page-heading portal-page-heading">
+          <div>
+            <span class="eyebrow">EMPLOYEE SELF-SERVICE</span>
+            <h1>Welcome back, Alyssa</h1>
+            <p>Review your sample time records, pay statements, and employee profile.</p>
+          </div>
+          <button class="button button-primary button-small" type="button" data-portal-goto-tab="payslips">
+            View my payslips
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+          </button>
+        </section>
+
+        <div class="demo-banner portal-demo-banner" role="note">
+          <span class="demo-banner-icon" aria-hidden="true">i</span>
+          <p><strong>Frontend demo only.</strong> Alyssa and all figures are fictional. No account is authenticated, requests are not sent, and no payroll records are changed.</p>
+          <button class="banner-dismiss" type="button" aria-label="Dismiss demo notice" data-dismiss-banner>×</button>
+        </div>
+
+        <section class="portal-period-controls panel" aria-label="Choose sample pay period">
+          <label for="portal-period-select">Pay period</label>
+          <select id="portal-period-select"></select>
+          <span id="portal-period-note">Showing records from the selected approved sample run.</span>
+          <span class="approved-run-badge"><span></span> Approved sample</span>
+        </section>
+
+        <section class="portal-workspace panel" aria-label="Employee account">
+          <div class="portal-tabs" role="tablist" aria-label="Employee portal sections">
+            <button class="portal-tab active" id="portal-overview-tab" type="button" role="tab" aria-selected="true" aria-controls="portal-overview-panel" data-portal-tab="overview">Overview</button>
+            <button class="portal-tab" id="portal-records-tab" type="button" role="tab" aria-selected="false" aria-controls="portal-records-panel" data-portal-tab="time-records" tabindex="-1">Time records</button>
+            <button class="portal-tab" id="portal-payslips-tab" type="button" role="tab" aria-selected="false" aria-controls="portal-payslips-panel" data-portal-tab="payslips" tabindex="-1">Payslips</button>
+            <button class="portal-tab" id="portal-profile-tab" type="button" role="tab" aria-selected="false" aria-controls="portal-profile-panel" data-portal-tab="profile" tabindex="-1">Profile</button>
+          </div>
+
+          <section class="portal-tab-panel" id="portal-overview-panel" role="tabpanel" aria-labelledby="portal-overview-tab" data-portal-panel="overview">
+            <div class="review-summary-grid portal-summary-grid" aria-label="Selected period totals" aria-live="polite">
+              <article class="review-summary-card">
+                <span class="review-summary-icon review-icon-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+                <span><small>Hours worked</small><strong id="portal-hours-total">0.00</strong></span>
+              </article>
+              <article class="review-summary-card">
+                <span class="review-summary-icon review-icon-violet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20m5-15H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
+                <span><small>Gross pay</small><strong id="portal-gross-total">₱0.00</strong></span>
+              </article>
+              <article class="review-summary-card">
+                <span class="review-summary-icon review-icon-amber"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/><path d="M9 4v16m6-16v16"/></svg></span>
+                <span><small>Deductions</small><strong id="portal-deductions-total">₱0.00</strong></span>
+              </article>
+              <article class="review-summary-card">
+                <span class="review-summary-icon review-icon-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></span>
+                <span><small>Net pay · sample</small><strong id="portal-net-total">₱0.00</strong></span>
+              </article>
+            </div>
+
+            <div class="portal-dashboard-grid">
+              <section class="portal-card" aria-labelledby="portal-recent-records-title">
+                <div class="portal-card-heading">
+                  <div><h2 id="portal-recent-records-title">Recent time records</h2><p><span id="portal-record-hours">0.00 hours</span> · <span id="portal-current-period">—</span></p></div>
+                  <button class="portal-text-button" type="button" data-portal-goto-tab="time-records">View all</button>
+                </div>
+                <div class="portal-table-wrap">
+                  <table class="portal-overview-table">
+                    <thead><tr><th>DATE</th><th>HOURS</th><th>STATUS</th></tr></thead>
+                    <tbody id="portal-overview-records"></tbody>
+                  </table>
+                </div>
+                <div class="portal-card-footer"><span><strong id="portal-record-count">0</strong> approved sample entries</span><span>No live time clock</span></div>
+              </section>
+
+              <section class="portal-card portal-latest-slip" aria-labelledby="portal-latest-slip-title">
+                <div class="portal-card-heading">
+                  <div><span class="eyebrow">LATEST STATEMENT</span><h2 id="portal-latest-slip-title">Your pay at a glance</h2></div>
+                  <span class="portal-record-status">Approved sample</span>
+                </div>
+                <p class="portal-latest-period" id="portal-latest-period">—</p>
+                <strong class="portal-latest-amount" id="portal-latest-net">₱0.00</strong>
+                <span class="portal-latest-caption">Net pay · illustrative amount only</span>
+                <div class="portal-slip-meta"><span>Payroll run</span><strong id="portal-latest-run">—</strong></div>
+                <button class="button button-outline button-small" type="button" data-open-portal-payslip>
+                  Preview payslip
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h7v7m-1-6-9 9"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+                </button>
+              </section>
+            </div>
+
+            <div class="portal-inline-note"><strong>Sample figures:</strong> deductions are illustrative, and this preview is not a payment confirmation, official payslip, or statutory calculation.</div>
+          </section>
+
+          <section class="portal-tab-panel" id="portal-records-panel" role="tabpanel" aria-labelledby="portal-records-tab" data-portal-panel="time-records" hidden>
+            <div class="portal-panel-heading">
+              <div><span class="eyebrow">MY ATTENDANCE</span><h2>Time records</h2><p>Review your sample hours for <span id="portal-record-period">—</span>.</p></div>
+              <span class="portal-panel-count"><strong id="portal-record-count-copy">3</strong> sample entries</span>
+            </div>
+            <div class="portal-table-wrap">
+              <table class="portal-records-table">
+                <thead><tr><th>WORK DATE</th><th>RECORDED SHIFT</th><th>HOURS</th><th>STATUS</th><th>ACTION</th></tr></thead>
+                <tbody id="portal-records-body"></tbody>
+              </table>
+            </div>
+            <div class="portal-table-footer"><span>Showing <strong id="portal-record-count-footer">0</strong> fictional entries</span><span>Correction requests remain in this browser demo only.</span></div>
+            <section class="portal-corrections" aria-labelledby="portal-corrections-title">
+              <div class="portal-card-heading">
+                <div><h3 id="portal-corrections-title">Correction requests</h3><p>Requests you add here are temporary and are not sent to staff.</p></div>
+                <span class="portal-panel-count"><strong id="portal-correction-count">0</strong> requests</span>
+              </div>
+              <div class="portal-correction-empty" id="portal-correction-empty">No demo requests yet. Use “Request correction” beside a time entry to preview the workflow.</div>
+              <div class="portal-correction-list" id="portal-correction-list"></div>
+            </section>
+          </section>
+
+          <section class="portal-tab-panel" id="portal-payslips-panel" role="tabpanel" aria-labelledby="portal-payslips-tab" data-portal-panel="payslips" hidden>
+            <div class="portal-panel-heading">
+              <div><span class="eyebrow">MY PAY HISTORY</span><h2>Payslips</h2><p>Preview the fictional statement for <span id="portal-payslip-period">the selected period</span>.</p></div>
+              <span class="portal-panel-count"><strong id="portal-payslip-count">1</strong> available sample</span>
+            </div>
+            <div class="portal-table-wrap">
+              <table class="portal-records-table portal-payslips-table">
+                <thead><tr><th>PAY PERIOD</th><th>HOURS</th><th>GROSS PAY</th><th>NET PAY</th><th>STATUS</th><th>ACTION</th></tr></thead>
+                <tbody id="portal-payslips-body"></tbody>
+              </table>
+            </div>
+            <div class="portal-inline-note"><strong>Privacy demo:</strong> this page displays one fictional employee profile and does not access or store real employee information.</div>
+          </section>
+
+          <section class="portal-tab-panel" id="portal-profile-panel" role="tabpanel" aria-labelledby="portal-profile-tab" data-portal-panel="profile" hidden>
+            <div class="portal-panel-heading">
+              <div><span class="eyebrow">MY DETAILS</span><h2>Employee profile</h2><p>Fictional profile details for the employee portal walkthrough.</p></div>
+              <span class="portal-profile-status"><span></span> Active sample</span>
+            </div>
+            <div class="portal-profile-card">
+              <div class="portal-profile-avatar" aria-hidden="true">AM</div>
+              <div class="portal-profile-identity"><strong>Alyssa Mendoza</strong><span>Part-time employee · PSU-PT-001</span></div>
+            </div>
+            <dl class="portal-profile-grid">
+              <div><dt>Employee number</dt><dd>PSU-PT-001</dd></div>
+              <div><dt>Email address</dt><dd>alyssa.mendoza@example.test</dd></div>
+              <div><dt>Department</dt><dd>Library Services</dd></div>
+              <div><dt>Position</dt><dd>Library Assistant</dd></div>
+              <div><dt>Hourly rate</dt><dd>₱110.00 <small>per hour · sample</small></dd></div>
+              <div><dt>Employment status</dt><dd>Active · sample</dd></div>
+            </dl>
+            <div class="portal-profile-action">
+              <p>For real account or profile changes, contact the appropriate payroll administrator.</p>
+              <button class="button button-outline button-small" type="button" data-profile-update>Profile update information</button>
+            </div>
+          </section>
+        </section>
+
+        <footer class="dashboard-footer">
+          <span>PSU Part-Time Staff Payroll · ELEC4 frontend demo</span>
+          <span>Fictional employee data · No records are saved</span>
+        </footer>
+      </div>
+    </main>
+  </div>
+
+  <dialog class="portal-request-dialog" id="portal-correction-dialog" aria-labelledby="portal-correction-title">
+    <form class="portal-request-form" id="portal-correction-form">
+      <div class="dialog-heading">
+        <div><span class="eyebrow">TIME RECORDS · DEMO</span><h2 id="portal-correction-title">Request a correction</h2><p>This sample request is not sent to payroll staff.</p></div>
+        <button class="icon-button dialog-close" type="button" aria-label="Close request" data-close-portal-correction>×</button>
+      </div>
+      <label class="form-field" for="portal-correction-date">Work date
+        <input id="portal-correction-date" name="work-date" type="text" readonly required>
+      </label>
+      <label class="form-field" for="portal-correction-reason">What needs to be corrected?
+        <textarea id="portal-correction-reason" name="reason" rows="4" minlength="10" maxlength="250" placeholder="Describe the time record change you would request." required></textarea>
+      </label>
+      <div class="portal-request-disclaimer">Demo only. The request will appear temporarily on this page and will be lost on reload.</div>
+      <div class="dialog-actions">
+        <button class="button button-outline" type="button" data-close-portal-correction>Cancel</button>
+        <button class="button button-primary" type="submit">Add demo request</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="payslip-dialog" id="payslip-dialog" aria-labelledby="payslip-dialog-title">
+    <article class="payslip-document">
+      <header class="payslip-document-header">
+        <span class="payslip-brand-mark" aria-hidden="true">P</span>
+        <span><strong>PSU Part-Time Staff Payroll</strong><small>Employee pay statement · Frontend demo</small></span>
+        <span class="payslip-demo-stamp">SAMPLE</span>
+      </header>
+      <div class="payslip-title-row">
+        <div><span class="eyebrow">PAY PERIOD</span><h2 id="payslip-dialog-title">Employee payslip</h2><p id="payslip-period-label">—</p></div>
+        <span class="payslip-run-reference" id="payslip-run-reference">—</span>
+      </div>
+      <section class="payslip-employee-grid" aria-label="Employee details">
+        <div><small>Employee</small><strong id="payslip-employee-name">—</strong></div>
+        <div><small>Employee ID</small><strong id="payslip-employee-number">—</strong></div>
+        <div><small>Position</small><strong>Part-time staff</strong></div>
+        <div><small>Hourly rate</small><strong id="payslip-hourly-rate">—</strong></div>
+      </section>
+      <section class="payslip-earnings-section" aria-label="Pay details">
+        <div class="payslip-section-heading"><h3>Earnings and deductions</h3><span>PHP</span></div>
+        <div class="payslip-line-item"><span>Regular hours</span><strong id="payslip-hours">0.00</strong></div>
+        <div class="payslip-line-item"><span>Gross pay</span><strong id="payslip-gross">₱0.00</strong></div>
+        <div class="payslip-line-item payslip-deduction"><span>SSS contribution</span><strong id="payslip-sss">₱0.00</strong></div>
+        <div class="payslip-line-item payslip-deduction"><span>PhilHealth contribution</span><strong id="payslip-philhealth">₱0.00</strong></div>
+        <div class="payslip-line-item payslip-deduction"><span>Pag-IBIG contribution</span><strong id="payslip-pagibig">₱0.00</strong></div>
+        <div class="payslip-line-item payslip-deduction"><span>Tax (demo)</span><strong id="payslip-tax">₱0.00</strong></div>
+        <div class="payslip-line-item payslip-total-deductions"><span>Total deductions</span><strong id="payslip-total-deductions">₱0.00</strong></div>
+      </section>
+      <div class="payslip-net-pay"><span>NET PAY · SAMPLE</span><strong id="payslip-net">₱0.00</strong></div>
+      <p class="payslip-disclaimer">Illustrative frontend preview only. This is not an official payslip, proof of payment, or statutory computation. No funds were transferred.</p>
+      <div class="payslip-dialog-actions">
+        <button class="button button-outline" type="button" data-close-portal-payslip>Close</button>
+        <button class="button button-primary" type="button" data-print-portal-payslip>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z"/></svg>
+          Print statement
+        </button>
+      </div>
+    </article>
+  </dialog>
+
+  <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>
