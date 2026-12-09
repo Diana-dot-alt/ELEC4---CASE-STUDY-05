@@ -31,7 +31,6 @@
         <a class="nav-link" href="../employees/index.html">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm13 10v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
           <span>Employees</span>
-          <span class="nav-count">6</span>
         </a>
         <a class="nav-link" href="../time_records/index.html">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18m-9 4v3l2 1"/></svg>
@@ -68,14 +67,9 @@
       </nav>
 
       <div class="sidebar-spacer"></div>
-      <div class="sidebar-demo-card">
-        <span class="demo-card-icon" aria-hidden="true">✦</span>
-        <strong>Frontend demo</strong>
-        <p>These sample records are not official payslips or payment records.</p>
-      </div>
-      <a class="nav-link sidebar-logout" href="../login.html" aria-label="Return to demo sign in">
+<a class="nav-link sidebar-logout" href="/" data-logout aria-label="Sign out">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3m9-9h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg>
-        <span>Exit demo</span>
+        <span>Sign out</span>
       </a>
     </aside>
 
@@ -94,24 +88,21 @@
           <div class="dropdown-wrap">
             <button class="icon-button notification-button" type="button" aria-label="Notifications" aria-expanded="false" aria-controls="notification-menu" data-dropdown-toggle="notification-menu">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4"/></svg>
-              <span class="notification-dot"></span>
             </button>
             <div class="dropdown-menu notification-menu" id="notification-menu" hidden>
-              <strong>Notifications</strong><p><span class="dropdown-unread"></span> Approved demo payroll is available.</p>
-              <p class="dropdown-muted">You’re all caught up in this demo.</p>
+              <strong>Notifications</strong><p class="dropdown-muted">No new notifications.</p>
             </div>
           </div>
           <div class="profile-divider"></div>
           <div class="dropdown-wrap">
             <button class="profile-button" type="button" aria-expanded="false" aria-controls="profile-menu" data-dropdown-toggle="profile-menu">
-              <span class="avatar" aria-hidden="true">MC</span>
-              <span class="profile-copy"><strong>Maria Clara</strong><small>Payroll Clerk</small></span>
+              <span class="avatar" aria-hidden="true">U</span>
+              <span class="profile-copy"><strong>Account</strong><small>Staff</small></span>
               <svg class="chevron-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
             </button>
             <div class="dropdown-menu profile-menu" id="profile-menu" hidden>
-              <strong>Demo account</strong>
-              <a href="#" data-demo-nav="Profile settings">Profile settings</a>
-              <a href="../login.html">Exit demo</a>
+              <strong>Account</strong>
+              <a href="/" data-logout>Sign out</a>
             </div>
           </div>
         </div>
@@ -122,22 +113,15 @@
           <div>
             <span class="eyebrow">WORKSPACE / PAYROLL</span>
             <h1>Payslips &amp; payroll register</h1>
-            <p>Prepare a printable sample payslip or review an approved payroll register.</p>
+            <p>View approved employee payslips and payroll registers.</p>
           </div>
           <a class="button button-outline button-small" href="review.html">Review approvals</a>
         </section>
 
-        <div class="demo-banner payslips-demo-banner" role="note">
-          <span class="demo-banner-icon" aria-hidden="true">i</span>
-          <p><strong>Fictional, approved sample runs only.</strong> These browser-only previews are not official payslips, payment confirmations, or statutory calculations. Nothing is saved or paid.</p>
-          <button class="banner-dismiss" type="button" aria-label="Dismiss demo notice" data-dismiss-banner>×</button>
-        </div>
-
         <section class="payslip-run-controls panel" aria-label="Choose an approved payroll run">
           <label for="payslip-run-select">Approved payroll run</label>
           <select id="payslip-run-select" aria-describedby="payslip-run-hint"></select>
-          <span id="payslip-run-hint">Only fictional runs marked Approved are listed.</span>
-          <span class="approved-run-badge"><span></span> Approved sample</span>
+          <span id="payslip-run-hint">Only approved runs are listed.</span>
         </section>
 
         <section class="review-summary-grid payslip-summary-grid" aria-label="Selected payroll summary" aria-live="polite">
@@ -169,8 +153,8 @@
             <div class="payroll-records-heading">
               <div>
                 <span class="eyebrow">EMPLOYEE PAY STATEMENTS</span>
-                <h2>Generate a sample payslip</h2>
-                <p>Choose an employee to preview and print an individual statement.</p>
+                <h2>Approved payslips</h2>
+                <p>View or download an approved employee statement.</p>
               </div>
               <label class="payslip-search">
                 <span class="sr-only">Search employees</span>
@@ -191,7 +175,7 @@
             </div>
             <div class="payroll-records-footer">
               <span>Showing <strong id="payslip-visible-count">0</strong> of <strong id="payslip-total-count">0</strong> employees</span>
-              <span>Print preview only · No payslip file is stored</span>
+              <span>Download an approved PDF statement</span>
             </div>
           </section>
 
@@ -214,21 +198,20 @@
             </div>
             <div class="payroll-records-table-wrap register-table-wrap">
               <table class="payroll-register-table">
-                <thead><tr><th>EMPLOYEE</th><th>HOURS</th><th>RATE</th><th>GROSS PAY</th><th>SSS</th><th>PHILHEALTH</th><th>PAG-IBIG</th><th>TAX</th><th>TOTAL DEDUCTIONS</th><th>NET PAY</th></tr></thead>
+                <thead><tr><th>EMPLOYEE</th><th>REGULAR HOURS</th><th>OVERTIME HOURS</th><th>RATE</th><th>GROSS PAY</th><th>TOTAL DEDUCTIONS</th><th>NET PAY</th></tr></thead>
                 <tbody id="payroll-register-body"></tbody>
                 <tfoot id="payroll-register-footer"></tfoot>
               </table>
             </div>
             <div class="payroll-records-footer">
               <span id="register-row-count">0 employees</span>
-              <span>Amounts in PHP · Fictional sample data</span>
+              <span>Amounts in PHP</span>
             </div>
           </section>
         </section>
 
         <footer class="dashboard-footer">
-          <span>PSU Part-Time Staff Payroll · ELEC4 frontend demo</span>
-          <span>Fictional data · No official payroll records</span>
+          <span>PSU Part-Time Payroll</span>
         </footer>
       </div>
     </main>
@@ -238,8 +221,7 @@
     <article class="payslip-document">
       <header class="payslip-document-header">
         <span class="payslip-brand-mark" aria-hidden="true">P</span>
-        <span><strong>PSU Part-Time Staff Payroll</strong><small>Employee pay statement · Frontend demo</small></span>
-        <span class="payslip-demo-stamp">SAMPLE</span>
+        <span><strong>PSU Part-Time Staff Payroll</strong><small>Approved employee pay statement</small></span>
       </header>
       <div class="payslip-title-row">
         <div><span class="eyebrow">PAY PERIOD</span><h2 id="payslip-dialog-title">Payslip</h2><p id="payslip-period-label">—</p></div>
@@ -254,20 +236,17 @@
       <section class="payslip-earnings-section" aria-label="Pay details">
         <div class="payslip-section-heading"><h3>Earnings and deductions</h3><span>PHP</span></div>
         <div class="payslip-line-item"><span>Regular hours</span><strong id="payslip-hours">0.00</strong></div>
+        <div class="payslip-line-item"><span>Overtime hours</span><strong id="payslip-overtime-hours">0.00</strong></div>
         <div class="payslip-line-item"><span>Gross pay</span><strong id="payslip-gross">₱0.00</strong></div>
-        <div class="payslip-line-item payslip-deduction"><span>SSS contribution</span><strong id="payslip-sss">₱0.00</strong></div>
-        <div class="payslip-line-item payslip-deduction"><span>PhilHealth contribution</span><strong id="payslip-philhealth">₱0.00</strong></div>
-        <div class="payslip-line-item payslip-deduction"><span>Pag-IBIG contribution</span><strong id="payslip-pagibig">₱0.00</strong></div>
-        <div class="payslip-line-item payslip-deduction"><span>Tax (demo)</span><strong id="payslip-tax">₱0.00</strong></div>
+        <div id="payslip-deduction-lines"></div>
         <div class="payslip-line-item payslip-total-deductions"><span>Total deductions</span><strong id="payslip-total-deductions">₱0.00</strong></div>
       </section>
-      <div class="payslip-net-pay"><span>NET PAY · SAMPLE</span><strong id="payslip-net">₱0.00</strong></div>
-      <p class="payslip-disclaimer">Illustrative frontend preview only. This is not an official payslip, proof of payment, or statutory computation. No funds were transferred.</p>
+      <div class="payslip-net-pay"><span>NET PAY</span><strong id="payslip-net">₱0.00</strong></div>
       <div class="payslip-dialog-actions">
         <button class="button button-outline" type="button" data-close-payslip>Close</button>
-        <button class="button button-primary" type="button" data-print-payslip>
+        <button class="button button-primary" type="button" data-download-payslip>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z"/></svg>
-          Print payslip
+          Download PDF
         </button>
       </div>
     </article>

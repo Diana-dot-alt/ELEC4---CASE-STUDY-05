@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>System Architecture</title></head>
+<body>
+  <h1>Part-Time Staff Payroll Architecture</h1>
+  <p>Browser HTML/CSS/JavaScript templates communicate with Flask REST blueprints. Flask session authentication, CSRF checks, and role decorators protect API routes.</p>
+  <p>SQLite stores users, employees, periods, imports, rules, payroll snapshots, audit events, and pipeline logs. Services calculate payroll and reports. Pipeline stage classes process uploaded time records.</p>
+</body>
+</html>

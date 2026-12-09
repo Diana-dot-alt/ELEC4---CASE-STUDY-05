@@ -1,4 +1,59 @@
 (() => {
+  let csrfToken = '';
+
+  const apiFetch = async (url, options = {}) => {
+    const headers = new Headers(options.headers || {});
+    if (!headers.has('Accept')) headers.set('Accept', 'application/json');
+    if (options.method && options.method !== 'GET' && !csrfToken) {
+      const response = await fetch('/api/me', { credentials: 'same-origin' });
+      if (!response.ok) throw new Error('Unable to initialize the secure session.');
+      const data = await response.json();
+      csrfToken = data.csrf_token || '';
+    }
+    if (csrfToken && options.method && options.method !== 'GET') {
+      headers.set('X-CSRF-Token', csrfToken);
+    }
+    const response = await fetch(url, { credentials: 'same-origin', ...options, headers });
+    const contentType = response.headers.get('content-type') || '';
+    const data = contentType.includes('application/json') ? await response.json() : null;
+    if (!response.ok) throw new Error(data?.error || 'The request could not be completed.');
+    if (data?.csrf_token) csrfToken = data.csrf_token;
+    return data;
+  };
+
+  window.payrollApi = { apiFetch, getCsrfToken: () => csrfToken };
+
+  apiFetch('/api/me')
+    .then((data) => {
+      csrfToken = data?.csrf_token || '';
+      if (!data.user) return;
+      const roleLabels = { payroll_clerk: 'Payroll Clerk', office_head: 'Office Head', employee: 'Employee' };
+      const accountName = data.employee?.full_name || data.user.username || data.user.email;
+      document.querySelectorAll('.profile-copy strong').forEach((element) => {
+        element.textContent = accountName;
+      });
+      document.querySelectorAll('.profile-copy small').forEach((element) => {
+        element.textContent = roleLabels[data.user.role] || 'Account';
+      });
+      document.querySelectorAll('.avatar').forEach((element) => {
+        element.textContent = accountName.split(/[\s.@_-]+/)
+          .filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toLocaleUpperCase();
+      });
+    })
+    .catch((error) => showToast(error.message));
+
+  document.querySelectorAll('[data-logout]').forEach((control) => {
+    control.addEventListener('click', async (event) => {
+      event.preventDefault();
+      try {
+        await apiFetch('/api/logout', { method: 'POST' });
+        window.location.assign('/');
+      } catch (error) {
+        showToast(error.message);
+      }
+    });
+  });
+
   const loginForm = document.querySelector('#login-form');
   const password = document.querySelector('#password');
   const passwordToggle = document.querySelector('[data-password-toggle]');
@@ -13,10 +68,37 @@
   }
 
   if (loginForm) {
-    loginForm.addEventListener('submit', (event) => {
+    loginForm.addEventListener('submit', async (event) => {
       event.preventDefault();
       if (!loginForm.reportValidity()) return;
-      window.location.href = 'dashboard.html';
+      const submitButton = loginForm.querySelector('[type="submit"]');
+      const loginError = document.querySelector('#login-error');
+      loginError.hidden = true;
+      loginError.textContent = '';
+      submitButton.disabled = true;
+      try {
+        const data = await apiFetch('/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: document.querySelector('#email').value,
+            password: document.querySelector('#password').value,
+            remember: document.querySelector('#remember-me')?.checked || false,
+            admin_login: loginForm.dataset.adminLogin === 'true',
+          }),
+        });
+        csrfToken = data.csrf_token;
+        window.location.href = loginForm.dataset.adminLogin === 'true'
+          ? '/employees/index.html'
+          : data.user.role === 'employee'
+            ? '/portal/index.html'
+            : '/dashboard.html';
+      } catch (error) {
+        loginError.textContent = error.message;
+        loginError.hidden = false;
+      } finally {
+        submitButton.disabled = false;
+      }
     });
   }
 
@@ -78,23 +160,14 @@
     }
   });
 
-  document.querySelectorAll('[data-demo-nav]').forEach((control) => {
-    control.addEventListener('click', (event) => {
-      event.preventDefault();
-      showToast(`${control.dataset.demoNav} is a preview-only item. More features are planned for a later phase.`);
-      closeDropdowns();
-      setSidebarOpen(false);
-    });
-  });
-
   document.querySelectorAll('[data-goto]').forEach((control) => {
     control.addEventListener('click', () => {
       window.location.href = control.dataset.goto;
     });
   });
 
-  document.querySelectorAll('[data-dismiss-banner]').forEach((button) => {
-    button.addEventListener('click', () => button.closest('.demo-banner')?.remove());
+  document.querySelectorAll('[data-dismiss-notice]').forEach((button) => {
+    button.addEventListener('click', () => button.closest('.rate-warning')?.remove());
   });
 
   initializeEmployeeManagement();
@@ -105,6 +178,7 @@
   initializePayrollRecords();
   initializeReportsWorkspace();
   initializeEmployeePortal();
+  initializeDashboard();
 
   const dateDisplay = document.querySelector('#today-date');
   if (dateDisplay) {
@@ -116,21 +190,84 @@
     }).format(new Date());
   }
 
+  function initializeDashboard() {
+    const activityBody = document.querySelector('#dashboard-activity-body');
+    if (!activityBody) return;
+    const moneyFormat = new Intl.NumberFormat('en-PH', {
+      style: 'currency',
+      currency: 'PHP',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+    const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    })[character]);
+    Promise.all([
+      window.payrollApi.apiFetch('/api/dashboard'),
+      window.payrollApi.apiFetch('/api/payroll-runs'),
+      window.payrollApi.apiFetch('/api/payroll-periods'),
+    ]).then(([dashboardData, runData, periodData]) => {
+      const totals = dashboardData.dashboard;
+      document.querySelector('#dashboard-employee-count').textContent = String(totals.total_employees);
+      document.querySelector('#dashboard-total-gross').textContent = moneyFormat.format(Number(totals.total_gross));
+      document.querySelector('#dashboard-pending-count').textContent = String(totals.pending_approvals);
+      document.querySelector('#dashboard-net-total').textContent = moneyFormat.format(Number(totals.total_net));
+      document.querySelector('#dashboard-approved-total').textContent = moneyFormat.format(Number(totals.approved_gross));
+      const today = new Date().toISOString().slice(0, 10);
+      const period = periodData.payroll_periods.find((item) => item.start_date <= today && item.end_date >= today);
+      document.querySelector('#dashboard-current-period').textContent = period?.name || 'No current period';
+      const runs = runData.payroll_runs.slice(0, 5);
+      activityBody.innerHTML = runs.length ? runs.map((run, index) => {
+        const status = run.status === 'Submitted' ? 'In review' : run.status;
+        const statusClass = run.status === 'Approved' ? 'status-approved'
+          : run.status === 'Submitted' ? 'status-review'
+            : run.status === 'Draft' ? 'status-complete' : '';
+        const created = new Date(`${run.created_at.replace(' ', 'T')}Z`);
+        const dateText = Number.isNaN(created.getTime())
+          ? run.created_at
+          : new Intl.DateTimeFormat('en-PH', { month: 'short', day: 'numeric', year: 'numeric' }).format(created);
+        return `<tr>
+          <td><span class=\"table-avatar avatar-blue\">${index + 1}</span><span class=\"activity-name\"><strong>${escapeHtml(run.run_number)}</strong><small>${escapeHtml(run.period_name)}</small></span></td>
+          <td>${escapeHtml(`${run.start_date} – ${run.end_date}`)}</td>
+          <td>${escapeHtml(dateText)}</td>
+          <td><span class=\"status-badge ${statusClass}\"><span></span>${escapeHtml(status)}</span></td>
+        </tr>`;
+      }).join('') : '<tr><td colspan=\"4\">No payroll runs have been created.</td></tr>';
+      document.querySelector('#dashboard-chart-empty').textContent = totals.approved_runs
+        ? `${totals.approved_runs} approved payroll run${totals.approved_runs === 1 ? '' : 's'} recorded.`
+        : 'No approved payroll runs yet.';
+    }).catch((error) => {
+      showToast(error.message);
+      activityBody.innerHTML = '<tr><td colspan=\"4\">Payroll activity could not be loaded.</td></tr>';
+    });
+  }
+
   function initializeEmployeeManagement() {
     const tableBody = document.querySelector('#employee-table-body');
     const dialog = document.querySelector('#employee-dialog');
     const form = document.querySelector('#employee-form');
     if (!tableBody || !dialog || !form) return;
 
-    let employees = [
-      { id: 1, number: 'PSU-PT-001', name: 'Alyssa Mendoza', email: 'alyssa.mendoza@example.test', department: 'Library Services', role: 'Library Assistant', rate: 110, status: 'Active' },
-      { id: 2, number: 'PSU-PT-002', name: 'Benjamin Cruz', email: 'benjamin.cruz@example.test', department: 'Information Technology', role: 'IT Support Aide', rate: 125, status: 'Active' },
-      { id: 3, number: 'PSU-PT-003', name: 'Camille Reyes', email: 'camille.reyes@example.test', department: 'Student Affairs', role: 'Office Assistant', rate: 105, status: 'Active' },
-      { id: 4, number: 'PSU-PT-004', name: 'Daniel Flores', email: 'daniel.flores@example.test', department: 'Finance Office', role: 'Records Encoder', rate: 115, status: 'Active' },
-      { id: 5, number: 'PSU-PT-005', name: 'Elena Bautista', email: 'elena.bautista@example.test', department: 'Records Office', role: 'Document Clerk', rate: 100, status: 'Inactive' },
-      { id: 6, number: 'PSU-PT-006', name: 'Francis Villanueva', email: 'francis.villanueva@example.test', department: 'Library Services', role: 'Circulation Aide', rate: 110, status: 'Active' },
-    ];
-    let nextId = 7;
+    let employees = [];
+
+    const loadEmployees = async () => {
+      try {
+        const data = await window.payrollApi.apiFetch('/api/employees');
+        employees = data.employees.map((employee) => ({
+          id: employee.id,
+          number: employee.number,
+          name: employee.name,
+          email: employee.email,
+          department: employee.department,
+          role: employee.role,
+          rate: Number(employee.rate),
+          status: employee.status,
+        }));
+        renderEmployees();
+      } catch (error) {
+        showToast(error.message, 'error');
+      }
+    };
 
     const searchInput = document.querySelector('#employee-search');
     const departmentFilter = document.querySelector('#department-filter');
@@ -147,6 +284,8 @@
       role: document.querySelector('#employee-role'),
       rate: document.querySelector('#employee-hourly-rate'),
       status: document.querySelector('#employee-status'),
+      password: document.querySelector('#employee-password'),
+      passwordConfirm: document.querySelector('#employee-password-confirm'),
     };
 
     const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({
@@ -171,6 +310,11 @@
     };
 
     const renderEmployees = () => {
+      const selectedDepartment = departmentFilter.value;
+      const departments = [...new Set(employees.map((employee) => employee.department))].sort();
+      departmentFilter.innerHTML = '<option value="">All departments</option>' + departments
+        .map((department) => `<option value="${escapeHtml(department)}">${escapeHtml(department)}</option>`).join('');
+      if (departments.includes(selectedDepartment)) departmentFilter.value = selectedDepartment;
       const shown = filteredEmployees();
       const activeCount = employees.filter((employee) => employee.status === 'Active').length;
       const inactiveCount = employees.length - activeCount;
@@ -233,6 +377,13 @@
         formFields.role.value = employee.role;
         formFields.rate.value = employee.rate.toFixed(2);
         formFields.status.value = employee.status;
+        formFields.password.disabled = true;
+        formFields.passwordConfirm.disabled = true;
+        document.querySelector('#employee-password-fields').hidden = true;
+      } else {
+        formFields.password.disabled = false;
+        formFields.passwordConfirm.disabled = false;
+        document.querySelector('#employee-password-fields').hidden = false;
       }
       dialog.showModal();
       formFields.number.focus();
@@ -250,7 +401,7 @@
       errorMessage.textContent = '';
     });
 
-    form.addEventListener('submit', (event) => {
+    form.addEventListener('submit', async (event) => {
       event.preventDefault();
       if (!form.reportValidity()) return;
 
@@ -259,6 +410,16 @@
       const name = formFields.name.value.trim();
       const email = formFields.email.value.trim();
       const rate = Number(formFields.rate.value);
+      if (!editingId && formFields.password.value.length < 8) {
+        errorMessage.textContent = 'Set an initial password with at least 8 characters.';
+        errorMessage.hidden = false;
+        return;
+      }
+      if (!editingId && formFields.password.value !== formFields.passwordConfirm.value) {
+        errorMessage.textContent = 'The password confirmation does not match.';
+        errorMessage.hidden = false;
+        return;
+      }
       const duplicate = employees.find((employee) =>
         employee.id !== editingId &&
         (employee.number.toLocaleLowerCase() === number.toLocaleLowerCase() ||
@@ -267,8 +428,8 @@
 
       if (duplicate) {
         errorMessage.textContent = duplicate.number.toLocaleLowerCase() === number.toLocaleLowerCase()
-          ? 'That employee number is already in use in this demo.'
-          : 'That email address is already in use in this demo.';
+          ? 'That employee number is already in use.'
+          : 'That email address is already in use.';
         errorMessage.hidden = false;
         return;
       }
@@ -279,29 +440,38 @@
         return;
       }
 
-      const record = {
-        id: editingId || nextId++,
-        number,
-        name,
-        email,
-        department: formFields.department.value,
-        role: formFields.role.value.trim(),
-        rate,
-        status: formFields.status.value,
-      };
-
-      if (editingId) {
-        employees = employees.map((employee) => employee.id === editingId ? record : employee);
-      } else {
-        employees = [record, ...employees];
+      try {
+        const payload = {
+          number,
+          name,
+          email,
+          department: formFields.department.value,
+          role: formFields.role.value.trim(),
+          rate,
+          status: formFields.status.value,
+        };
+        if (!editingId) payload.password = formFields.password.value;
+        const data = editingId
+          ? await window.payrollApi.apiFetch(`/api/employees/${editingId}`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload),
+            })
+          : await window.payrollApi.apiFetch('/api/employees', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload),
+            });
+        await loadEmployees();
+        closeDialog();
+        showToast(editingId ? 'Employee profile updated.' : 'Employee added.');
+      } catch (error) {
+        errorMessage.textContent = error.message;
+        errorMessage.hidden = false;
       }
-
-      renderEmployees();
-      closeDialog();
-      showToast(editingId ? 'Employee profile updated in this demo.' : 'Employee added to this demo.');
     });
 
-    tableBody.addEventListener('click', (event) => {
+    tableBody.addEventListener('click', async (event) => {
       const editButton = event.target.closest('[data-edit-employee]');
       if (editButton) {
         const employee = employees.find((item) => item.id === Number(editButton.dataset.editEmployee));
@@ -316,13 +486,21 @@
 
       const newStatus = employee.status === 'Active' ? 'Inactive' : 'Active';
       const confirmation = newStatus === 'Inactive'
-        ? `Deactivate ${employee.name} in this demo?`
-        : `Reactivate ${employee.name} in this demo?`;
+        ? `Deactivate ${employee.name}?`
+        : `Reactivate ${employee.name}?`;
       if (!window.confirm(confirmation)) return;
 
-      employee.status = newStatus;
-      renderEmployees();
-      showToast(`${employee.name} marked ${newStatus.toLocaleLowerCase()} in this demo.`);
+      try {
+        await window.payrollApi.apiFetch(`/api/employees/${employee.id}/status`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: newStatus }),
+        });
+        await loadEmployees();
+        showToast(`${employee.name} marked ${newStatus.toLocaleLowerCase()}.`);
+      } catch (error) {
+        showToast(error.message, 'error');
+      }
     });
 
     [searchInput, departmentFilter, statusFilter].forEach((control) => {
@@ -348,16 +526,17 @@
       const blobUrl = URL.createObjectURL(new Blob([`\uFEFF${content}`], { type: 'text/csv;charset=utf-8' }));
       const download = document.createElement('a');
       download.href = blobUrl;
-      download.download = 'psu-demo-employees.csv';
+      download.download = 'employees.csv';
       document.body.append(download);
       download.click();
       download.remove();
       window.setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
-      showToast(`Exported ${rows.length} visible sample profile${rows.length === 1 ? '' : 's'} as CSV.`);
+      showToast(`Exported ${rows.length} employee profile${rows.length === 1 ? '' : 's'} as CSV.`);
     });
 
     const params = new URLSearchParams(window.location.search);
     renderEmployees();
+    loadEmployees();
     if (params.get('action') === 'add') openDialog(null);
   }
 
@@ -367,364 +546,216 @@
     const form = document.querySelector('#rate-form');
     if (!tableBody || !dialog || !form) return;
 
-    const deductionTypes = [
-      { key: 'sss', label: 'SSS contribution' },
-      { key: 'philhealth', label: 'PhilHealth contribution' },
-      { key: 'pagibig', label: 'Pag-IBIG contribution' },
-      { key: 'tax', label: 'Withholding tax' },
-    ];
-
-    const makeRule = (method, value, threshold, cap) => ({ method, value, threshold, cap });
-    const makeSet = (id, name, effectiveFrom, effectiveTo, status, deductions, multiplier) => ({
-      id,
-      name,
-      effectiveFrom,
-      effectiveTo,
-      status,
-      deductions,
-      overtime: {
-        multiplier,
-        eligibility: 'Illustrative eligible overtime only. Confirm approved rules with the office before real use.',
-      },
-    });
-
-    let rateSets = [
-      makeSet(1, '2025 Demo Rate Set', '2025-01-01', '2025-12-31', 'Archived', {
-        sss: makeRule('percent', 4, 0, 850),
-        philhealth: makeRule('percent', 1.8, 0, 900),
-        pagibig: makeRule('fixed', 90, 0, 90),
-        tax: makeRule('percent', 0, 18000, 800),
-      }, 1.2),
-      makeSet(2, '2026 Illustrative Set', '2026-01-01', '2026-12-31', 'Active', {
-        sss: makeRule('percent', 4.5, 0, 900),
-        philhealth: makeRule('percent', 2, 0, 1000),
-        pagibig: makeRule('fixed', 100, 0, 100),
-        tax: makeRule('percent', 1.5, 20000, 1000),
-      }, 1.25),
-      makeSet(3, '2027 Draft Rules', '2027-01-01', '2027-12-31', 'Scheduled', {
-        sss: makeRule('percent', 5, 0, 950),
-        philhealth: makeRule('percent', 2.2, 0, 1050),
-        pagibig: makeRule('fixed', 100, 0, 100),
-        tax: makeRule('percent', 1.5, 22000, 1100),
-      }, 1.3),
-    ];
-    let nextId = 4;
-    let selectedSetId = 2;
-
     const errorMessage = document.querySelector('#rate-form-error');
+    const ruleRows = document.querySelector('#deduction-rule-form-rows');
     const fields = {
-      id: document.querySelector('#rate-record-id'),
       name: document.querySelector('#rate-set-name'),
       from: document.querySelector('#rate-effective-from'),
       to: document.querySelector('#rate-effective-to'),
-      status: document.querySelector('#rate-set-status'),
       multiplier: document.querySelector('#rate-overtime-multiplier'),
+      threshold: document.querySelector('#rate-overtime-threshold'),
     };
     const moneyFormat = new Intl.NumberFormat('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    let rateSets = [];
+    let selectedSetId = null;
+    let isOfficeHead = false;
+
     const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      '"': '&quot;',
-      "'": '&#39;',
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
     })[character]);
+    const formatDate = (value) => value
+      ? new Intl.DateTimeFormat('en-PH', { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(`${value}T12:00:00`))
+      : 'Open-ended';
+    const statusClass = (status) => `rate-status-${status.toLocaleLowerCase()}`;
+    const formatRuleValue = (rule) => rule.calculation_method === 'percent'
+      ? `${moneyFormat.format(Number(rule.value))}%`
+      : `?${moneyFormat.format(Number(rule.value))}`;
 
-    const todayIso = () => {
-      const now = new Date();
-      const localDate = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
-      return localDate.toISOString().slice(0, 10);
-    };
-
-    const formatDate = (dateValue) => {
-      if (!dateValue) return 'Open-ended';
-      const parsed = new Date(`${dateValue}T12:00:00`);
-      return new Intl.DateTimeFormat('en-PH', { month: 'short', day: 'numeric', year: 'numeric' }).format(parsed);
-    };
-
-    const getStatusClass = (status) => `rate-status-${status.toLocaleLowerCase()}`;
-
-    const formatRuleValue = (rule) => rule.method === 'percent'
-      ? `${moneyFormat.format(rule.value)}%`
-      : `₱${moneyFormat.format(rule.value)}`;
-
-    const renderRateDetails = () => {
-      const selected = rateSets.find((rateSet) => rateSet.id === selectedSetId);
+    const renderDetails = () => {
+      const selected = rateSets.find((item) => item.id === selectedSetId);
       const grid = document.querySelector('#rate-rule-grid');
       const statusBadge = document.querySelector('#rate-detail-status');
       const title = document.querySelector('#rate-details-title');
       const subtitle = document.querySelector('#rate-details-subtitle');
-      const overtime = document.querySelector('#overtime-detail');
-
+      const overtimeDetail = document.querySelector('#overtime-detail');
       if (!selected) {
-        title.textContent = 'Illustrative rate details';
-        subtitle.textContent = 'Select a rate set above to inspect its demo rules.';
+        title.textContent = 'Rate details';
+        subtitle.textContent = 'Select a rate set to view its configured rules.';
         statusBadge.hidden = true;
         grid.innerHTML = '';
-        overtime.innerHTML = '';
+        overtimeDetail.innerHTML = '';
         return;
       }
 
+      const overtime = selected.overtime_rules[0];
       statusBadge.hidden = false;
-      title.textContent = selected.name;
-      subtitle.textContent = `Effective ${formatDate(selected.effectiveFrom)} – ${formatDate(selected.effectiveTo)}. All rules shown are fictional examples.`;
-      statusBadge.className = `status-badge rate-detail-status ${getStatusClass(selected.status)}`;
+      statusBadge.className = `status-badge rate-detail-status ${statusClass(selected.status)}`;
       statusBadge.innerHTML = `<span></span>${escapeHtml(selected.status)}`;
-
-      grid.innerHTML = deductionTypes.map((type) => {
-        const rule = selected.deductions[type.key];
-        const method = rule.method === 'percent' ? 'Percentage of illustrative base' : 'Fixed PHP amount';
-        const threshold = rule.threshold > 0 ? `₱${moneyFormat.format(rule.threshold)}` : 'None';
-        const cap = rule.cap === null ? 'None' : `₱${moneyFormat.format(rule.cap)}`;
-        return `<article class="rate-rule-card">
-          <h3>${escapeHtml(type.label)}</h3>
-          <div class="rate-rule-value">${escapeHtml(formatRuleValue(rule))}</div>
-          <div class="rate-rule-method">${method}</div>
-          <div class="rate-rule-limits">
-            <span>Threshold<strong>${threshold}</strong></span>
-            <span>Demo cap<strong>${cap}</strong></span>
-          </div>
-        </article>`;
-      }).join('');
-
-      overtime.innerHTML = `<span class="overtime-detail-icon" aria-hidden="true">×</span>
-        <span class="overtime-detail-copy"><strong>Illustrative overtime multiplier</strong><small>${escapeHtml(selected.overtime.eligibility)}</small></span>
-        <span class="overtime-detail-value">${moneyFormat.format(selected.overtime.multiplier)}×</span>`;
+      title.textContent = selected.name;
+      subtitle.textContent = `Effective ${formatDate(selected.effective_from)} ? ${formatDate(selected.effective_to)}.`;
+      grid.innerHTML = selected.deduction_rules.map((rule) => `<article class="rate-rule-card">
+        <h3>${escapeHtml(rule.name)} <small>(${escapeHtml(rule.code)})</small></h3>
+        <div class="rate-rule-value">${escapeHtml(formatRuleValue(rule))}</div>
+        <div class="rate-rule-method">${rule.calculation_method === 'percent' ? 'Percentage' : 'Fixed amount'}</div>
+        <div class="rate-rule-limits">
+          <span>Threshold<strong>?${moneyFormat.format(Number(rule.threshold))}</strong></span>
+          <span>Cap<strong>${rule.cap === null ? 'None' : `?${moneyFormat.format(Number(rule.cap))}`}</strong></span>
+        </div>
+      </article>`).join('');
+      overtimeDetail.innerHTML = overtime
+        ? `<span class="overtime-detail-icon" aria-hidden="true">?</span>
+          <span class="overtime-detail-copy"><strong>Overtime rule</strong><small>Threshold: ${escapeHtml(overtime.threshold_hours)} hours</small></span>
+          <span class="overtime-detail-value">${moneyFormat.format(Number(overtime.multiplier))}?</span>`
+        : '<p>No overtime rule is configured.</p>';
     };
 
     const renderRateSets = () => {
-      const sorted = [...rateSets].sort((a, b) => b.effectiveFrom.localeCompare(a.effectiveFrom));
-      const statusCounts = rateSets.filter((rateSet) => rateSet.status === 'Active').length;
-      const nextScheduled = rateSets
-        .filter((rateSet) => rateSet.status === 'Scheduled' && rateSet.effectiveFrom >= todayIso())
-        .sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom))[0];
-
+      const sorted = [...rateSets].sort((a, b) => b.effective_from.localeCompare(a.effective_from));
+      const nextScheduled = sorted.find((item) => item.status === 'Scheduled');
       document.querySelector('#rate-set-total').textContent = String(rateSets.length);
-      document.querySelector('#rate-set-active').textContent = String(statusCounts);
-      document.querySelector('#rate-next-date').textContent = nextScheduled ? formatDate(nextScheduled.effectiveFrom) : 'Not scheduled';
+      document.querySelector('#rate-set-active').textContent = String(rateSets.filter((item) => item.status === 'Active').length);
+      document.querySelector('#rate-next-date').textContent = nextScheduled ? formatDate(nextScheduled.effective_from) : 'Not scheduled';
       document.querySelector('#rate-set-count-label').textContent = `${rateSets.length} rate set${rateSets.length === 1 ? '' : 's'}`;
       document.querySelector('#rate-empty-state').hidden = rateSets.length > 0;
-
-      tableBody.innerHTML = sorted.map((rateSet) => {
-        const period = `${formatDate(rateSet.effectiveFrom)} – ${formatDate(rateSet.effectiveTo)}`;
-        const selectedClass = rateSet.id === selectedSetId ? 'rate-row-selected' : '';
-        const statusClass = getStatusClass(rateSet.status);
-        const statusAction = rateSet.status === 'Active' ? 'Archive' : 'Activate';
-        const actionLabel = statusAction === 'Archive' ? 'Archive' : 'Make active';
+      tableBody.innerHTML = sorted.map((item) => {
+        const selectedClass = item.id === selectedSetId ? 'rate-row-selected' : '';
+        const verifyAction = isOfficeHead && item.status !== 'Active'
+          ? `<button type="button" class="rate-row-button muted" data-verify-rate="${item.id}">Verify</button>`
+          : '';
         return `<tr class="${selectedClass}">
-          <td><span class="rate-set-name-cell"><strong>${escapeHtml(rateSet.name)}</strong><small>Illustrative demo values</small></span></td>
-          <td class="rate-period-cell">${escapeHtml(period)}</td>
-          <td><span class="rate-rule-count">4 deduction rules + overtime</span></td>
-          <td><span class="rate-set-status ${statusClass}"><span></span>${escapeHtml(rateSet.status)}</span></td>
+          <td><span class="rate-set-name-cell"><strong>${escapeHtml(item.name)}</strong><small>${item.deduction_rules.length} deduction rule${item.deduction_rules.length === 1 ? '' : 's'}</small></span></td>
+          <td class="rate-period-cell">${escapeHtml(formatDate(item.effective_from))} ? ${escapeHtml(formatDate(item.effective_to))}</td>
+          <td><span class="rate-rule-count">${item.deduction_rules.length} deduction rules + overtime</span></td>
+          <td><span class="rate-set-status ${statusClass(item.status)}"><span></span>${escapeHtml(item.status)}</span></td>
           <td><span class="rate-row-actions">
-            <button type="button" class="rate-row-button" data-select-rate="${rateSet.id}" aria-label="View rules for ${escapeHtml(rateSet.name)}">View</button>
-            <button type="button" class="rate-row-button" data-edit-rate="${rateSet.id}" aria-label="Edit ${escapeHtml(rateSet.name)}">Edit</button>
-            <button type="button" class="rate-row-button muted" data-toggle-rate="${rateSet.id}" aria-label="${actionLabel} ${escapeHtml(rateSet.name)}">${statusAction}</button>
+            <button type="button" class="rate-row-button" data-select-rate="${item.id}">View</button>${verifyAction}
           </span></td>
         </tr>`;
       }).join('');
-
-      renderRateDetails();
+      renderDetails();
     };
 
-    const resetRateForm = () => {
+    const loadRateSets = async () => {
+      try {
+        const [config, me] = await Promise.all([
+          window.payrollApi.apiFetch('/api/payroll-config'),
+          window.payrollApi.apiFetch('/api/me'),
+        ]);
+        rateSets = config.rate_sets;
+        isOfficeHead = me.user?.role === 'office_head';
+        if (!rateSets.some((item) => item.id === selectedSetId)) selectedSetId = rateSets[0]?.id || null;
+        renderRateSets();
+        return true;
+      } catch (error) {
+        showToast(error.message, 'error');
+        return false;
+      }
+    };
+
+    const addRuleRow = () => {
+      const row = document.createElement('div');
+      row.className = 'rate-rule-form-card';
+      row.innerHTML = `<div class="rate-rule-fields">
+        <label>Code<input type="text" data-rule-code maxlength="24" required></label>
+        <label>Name<input type="text" data-rule-name maxlength="80" required></label>
+        <label>Method<select data-rule-method><option value="percent">Percentage</option><option value="fixed">Fixed amount</option></select></label>
+        <label>Value<input type="number" data-rule-value min="0" step="0.01" required></label>
+        <label>Threshold<input type="number" data-rule-threshold min="0" step="0.01" value="0" required></label>
+        <label>Cap<input type="number" data-rule-cap min="0" step="0.01"></label>
+        <button type="button" class="rate-row-button muted" data-remove-rule>Remove rule</button>
+      </div>`;
+      ruleRows.append(row);
+    };
+
+    const resetForm = () => {
       form.reset();
-      fields.id.value = '';
+      ruleRows.innerHTML = '';
+      addRuleRow();
       errorMessage.hidden = true;
       errorMessage.textContent = '';
     };
 
-    const nextEffectiveDate = () => {
-      const latestEnd = rateSets
-        .map((rateSet) => rateSet.effectiveTo)
-        .filter(Boolean)
-        .sort()
-        .pop();
-      if (!latestEnd) return todayIso();
-      const [year, month, day] = latestEnd.split('-').map(Number);
-      const nextDay = new Date(year, month - 1, day + 1);
-      return `${nextDay.getFullYear()}-${String(nextDay.getMonth() + 1).padStart(2, '0')}-${String(nextDay.getDate()).padStart(2, '0')}`;
-    };
-
-    const openRateDialog = (rateSet) => {
-      resetRateForm();
-      document.querySelector('#rate-dialog-title').textContent = rateSet ? 'Edit rate set' : 'Create rate set';
-      document.querySelector('#rate-save-button').textContent = rateSet ? 'Save changes' : 'Save rate set';
-      if (rateSet) {
-        fields.id.value = String(rateSet.id);
-        fields.name.value = rateSet.name;
-        fields.from.value = rateSet.effectiveFrom;
-        fields.to.value = rateSet.effectiveTo;
-        fields.status.value = rateSet.status;
-        fields.multiplier.value = rateSet.overtime.multiplier;
-        deductionTypes.forEach(({ key }) => {
-          const rule = rateSet.deductions[key];
-          document.querySelector(`#${key}-method`).value = rule.method;
-          document.querySelector(`#${key}-value`).value = rule.value;
-          document.querySelector(`#${key}-threshold`).value = rule.threshold;
-          document.querySelector(`#${key}-cap`).value = rule.cap === null ? '' : rule.cap;
-        });
-      } else {
-        fields.from.value = nextEffectiveDate();
-        fields.status.value = 'Draft';
-        fields.multiplier.value = '1.25';
-        deductionTypes.forEach(({ key }) => {
-          document.querySelector(`#${key}-method`).value = 'percent';
-          document.querySelector(`#${key}-value`).value = '0';
-          document.querySelector(`#${key}-threshold`).value = '0';
-          document.querySelector(`#${key}-cap`).value = '';
-        });
-      }
+    document.querySelector('[data-open-rate-dialog]').addEventListener('click', () => {
+      resetForm();
       dialog.showModal();
       fields.name.focus();
-    };
-
-    const closeRateDialog = () => {
+    });
+    document.querySelectorAll('[data-close-rate-dialog]').forEach((button) => button.addEventListener('click', () => {
       if (dialog.open) dialog.close();
-      resetRateForm();
-    };
-
-    document.querySelector('[data-open-rate-dialog]').addEventListener('click', () => openRateDialog(null));
-    document.querySelectorAll('[data-close-rate-dialog]').forEach((button) => button.addEventListener('click', closeRateDialog));
+      resetForm();
+    }));
     dialog.addEventListener('click', (event) => {
-      if (event.target === dialog) closeRateDialog();
+      if (event.target === dialog) dialog.close();
+    });
+    document.querySelector('[data-add-deduction-rule]').addEventListener('click', addRuleRow);
+    ruleRows.addEventListener('click', (event) => {
+      const removeButton = event.target.closest('[data-remove-rule]');
+      if (removeButton) removeButton.closest('.rate-rule-form-card').remove();
     });
     form.addEventListener('input', () => {
       errorMessage.hidden = true;
       errorMessage.textContent = '';
     });
-
-    form.addEventListener('submit', (event) => {
+    form.addEventListener('submit', async (event) => {
       event.preventDefault();
       if (!form.reportValidity()) return;
-
-      const editingId = Number(fields.id.value) || null;
-      const name = fields.name.value.trim();
-      const start = fields.from.value;
-      const end = fields.to.value;
-      const multiplier = Number(fields.multiplier.value);
-      const duplicateName = rateSets.find((rateSet) =>
-        rateSet.id !== editingId && rateSet.name.toLocaleLowerCase() === name.toLocaleLowerCase()
-      );
-
-      const failValidation = (message) => {
-        errorMessage.textContent = message;
+      const deductions = [...ruleRows.querySelectorAll('.rate-rule-form-card')].map((row) => ({
+        code: row.querySelector('[data-rule-code]').value.trim(),
+        name: row.querySelector('[data-rule-name]').value.trim(),
+        method: row.querySelector('[data-rule-method]').value,
+        value: row.querySelector('[data-rule-value]').value,
+        threshold: row.querySelector('[data-rule-threshold]').value,
+        cap: row.querySelector('[data-rule-cap]').value || null,
+      }));
+      if (!deductions.length) {
+        errorMessage.textContent = 'Add at least one deduction rule.';
         errorMessage.hidden = false;
-      };
-
-      if (duplicateName) {
-        failValidation('A rate set with that name already exists in this demo.');
         return;
       }
-
-      if (end && end < start) {
-        failValidation('The end date must be the same as or later than the start date.');
-        return;
-      }
-
-      const rangeEnd = end || '9999-12-31';
-      const overlap = rateSets.find((rateSet) => {
-        if (rateSet.id === editingId) return false;
-        const existingEnd = rateSet.effectiveTo || '9999-12-31';
-        return rateSet.effectiveFrom <= rangeEnd && start <= existingEnd;
-      });
-      if (overlap) {
-        failValidation(`This period overlaps "${overlap.name}". Choose non-overlapping effective dates.`);
-        return;
-      }
-
-      if (!Number.isFinite(multiplier) || multiplier <= 0 || multiplier > 5) {
-        failValidation('Enter an overtime multiplier greater than zero and no higher than 5.');
-        return;
-      }
-
-      const deductions = {};
-      for (const { key, label } of deductionTypes) {
-        const method = document.querySelector(`#${key}-method`).value;
-        const value = Number(document.querySelector(`#${key}-value`).value);
-        const threshold = Number(document.querySelector(`#${key}-threshold`).value);
-        const capInput = document.querySelector(`#${key}-cap`).value;
-        const cap = capInput === '' ? null : Number(capInput);
-        if (!Number.isFinite(value) || value < 0 || (method === 'percent' && value > 100)) {
-          failValidation(`${label}: enter a non-negative value${method === 'percent' ? ' no higher than 100%' : ''}.`);
-          return;
-        }
-        if (!Number.isFinite(threshold) || threshold < 0 || (cap !== null && (!Number.isFinite(cap) || cap < 0))) {
-          failValidation(`${label}: threshold and cap must be zero or greater.`);
-          return;
-        }
-        deductions[key] = makeRule(method, value, threshold, cap);
-      }
-
-      const rateSet = {
-        id: editingId || nextId++,
-        name,
-        effectiveFrom: start,
-        effectiveTo: end,
-        status: fields.status.value,
-        deductions,
-        overtime: {
-          multiplier,
-          eligibility: 'Illustrative eligible overtime only. Confirm approved rules with the office before real use.',
-        },
-      };
-
-      if (rateSet.status === 'Active') {
-        rateSets.forEach((existing) => {
-          if (existing.id !== rateSet.id && existing.status === 'Active') existing.status = 'Archived';
+      try {
+        const result = await window.payrollApi.apiFetch('/api/payroll-config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: fields.name.value.trim(),
+            effective_from: fields.from.value,
+            effective_to: fields.to.value || null,
+            overtime_multiplier: fields.multiplier.value,
+            overtime_threshold: fields.threshold.value,
+            deductions,
+          }),
         });
+        selectedSetId = result.rate_set.id;
+        if (!await loadRateSets()) return;
+        if (dialog.open) dialog.close();
+        resetForm();
+        showToast('Rate set saved as a draft. An Office Head must verify it before payroll can use it.');
+      } catch (error) {
+        errorMessage.textContent = error.message;
+        errorMessage.hidden = false;
       }
-
-      if (editingId) {
-        rateSets = rateSets.map((existing) => existing.id === editingId ? rateSet : existing);
-      } else {
-        rateSets = [rateSet, ...rateSets];
-      }
-      selectedSetId = rateSet.id;
-      renderRateSets();
-      closeRateDialog();
-      showToast(editingId ? 'Rate set updated in this demo.' : 'Rate set created in this demo.');
     });
 
-    tableBody.addEventListener('click', (event) => {
+    tableBody.addEventListener('click', async (event) => {
       const selectButton = event.target.closest('[data-select-rate]');
       if (selectButton) {
         selectedSetId = Number(selectButton.dataset.selectRate);
         renderRateSets();
         return;
       }
-
-      const editButton = event.target.closest('[data-edit-rate]');
-      if (editButton) {
-        const rateSet = rateSets.find((item) => item.id === Number(editButton.dataset.editRate));
-        if (rateSet) openRateDialog(rateSet);
-        return;
+      const verifyButton = event.target.closest('[data-verify-rate]');
+      if (!verifyButton) return;
+      if (!window.confirm('Verify and activate this rate set? Confirm the values are authorized before continuing.')) return;
+      try {
+        await window.payrollApi.apiFetch(`/api/payroll-config/${verifyButton.dataset.verifyRate}/verify`, { method: 'POST' });
+        await loadRateSets();
+        showToast('Rate set verified and activated.');
+      } catch (error) {
+        showToast(error.message, 'error');
       }
-
-      const statusButton = event.target.closest('[data-toggle-rate]');
-      if (!statusButton) return;
-      const rateSet = rateSets.find((item) => item.id === Number(statusButton.dataset.toggleRate));
-      if (!rateSet) return;
-
-      const activating = rateSet.status !== 'Active';
-      const confirmation = activating
-        ? `Make "${rateSet.name}" active in this demo? The current active set will be archived.`
-        : `Archive "${rateSet.name}" in this demo?`;
-      if (!window.confirm(confirmation)) return;
-
-      if (activating) {
-        rateSets.forEach((item) => {
-          if (item.id !== rateSet.id && item.status === 'Active') item.status = 'Archived';
-        });
-        rateSet.status = 'Active';
-      } else {
-        rateSet.status = 'Archived';
-      }
-      selectedSetId = rateSet.id;
-      renderRateSets();
-      showToast(`"${rateSet.name}" marked ${rateSet.status.toLocaleLowerCase()} in this demo.`);
     });
 
-    renderRateSets();
+    loadRateSets();
   }
 
   function initializeTimeRecords() {
@@ -735,40 +766,42 @@
     const dropZone = document.querySelector('#csv-drop-zone');
     if (!recordsBody || !preview || !previewBody || !fileInput || !dropZone) return;
 
-    const employeeByNumber = {
-      'PSU-PT-001': { name: 'Alyssa Mendoza', active: true },
-      'PSU-PT-002': { name: 'Benjamin Cruz', active: true },
-      'PSU-PT-003': { name: 'Camille Reyes', active: true },
-      'PSU-PT-004': { name: 'Daniel Flores', active: true },
-      'PSU-PT-005': { name: 'Elena Bautista', active: false },
-      'PSU-PT-006': { name: 'Francis Villanueva', active: true },
-    };
-
-    let records = [
-      { id: 1, employeeNo: 'PSU-PT-001', employeeName: 'Alyssa Mendoza', workDate: '2026-11-16', timeIn: '08:00', timeOut: '12:00', breakMinutes: 0 },
-      { id: 2, employeeNo: 'PSU-PT-002', employeeName: 'Benjamin Cruz', workDate: '2026-11-16', timeIn: '13:00', timeOut: '17:30', breakMinutes: 30 },
-      { id: 3, employeeNo: 'PSU-PT-003', employeeName: 'Camille Reyes', workDate: '2026-11-17', timeIn: '09:00', timeOut: '13:00', breakMinutes: 0 },
-      { id: 4, employeeNo: 'PSU-PT-004', employeeName: 'Daniel Flores', workDate: '2026-11-17', timeIn: '13:00', timeOut: '17:00', breakMinutes: 0 },
-      { id: 5, employeeNo: 'PSU-PT-006', employeeName: 'Francis Villanueva', workDate: '2026-11-18', timeIn: '08:30', timeOut: '12:30', breakMinutes: 0 },
-      { id: 6, employeeNo: 'PSU-PT-001', employeeName: 'Alyssa Mendoza', workDate: '2026-11-18', timeIn: '13:00', timeOut: '17:00', breakMinutes: 0 },
-    ];
-    let nextRecordId = 7;
+    let employeeByNumber = {};
+    let records = [];
     let currentPreview = null;
+    let selectedFile = null;
 
     const searchInput = document.querySelector('#time-record-search');
     const dateFilter = document.querySelector('#time-date-filter');
     const feedback = document.querySelector('#csv-feedback');
     const moneylessNumber = new Intl.NumberFormat('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const requiredColumns = ['employee_no', 'work_date', 'time_in', 'time_out', 'break_minutes'];
-    const sampleCsv = [
-      'employee_no,work_date,time_in,time_out,break_minutes',
-      'PSU-PT-002,2026-11-19,08:00,12:30,30',
-      'PSU-PT-003,2026-11-19,13:00,17:00,0',
-      'PSU-PT-005,2026-11-20,08:00,12:00,0',
-      'PSU-PT-999,2026-11-20,08:00,12:00,0',
-      'PSU-PT-004,2026-11-20,14:00,12:00,0',
-      'PSU-PT-002,2026-11-19,08:00,12:30,30',
-    ].join('\r\n');
+    const loadRecords = async () => {
+      try {
+        const [recordData, employeeData] = await Promise.all([
+          window.payrollApi.apiFetch('/api/time-records'),
+          window.payrollApi.apiFetch('/api/employees'),
+        ]);
+        employeeByNumber = Object.fromEntries(employeeData.employees.map((employee) => [
+          employee.number.toLocaleUpperCase(),
+          { name: employee.name, active: employee.status === 'Active' },
+        ]));
+        records = recordData.time_records.map((record) => ({
+          id: record.id,
+          employeeNo: record.employee_number,
+          employeeName: record.full_name,
+          workDate: record.work_date,
+          timeIn: record.time_in,
+          timeOut: record.time_out,
+          breakMinutes: record.break_minutes,
+        }));
+        renderRecords();
+        return true;
+      } catch (error) {
+        setFeedback(error.message, true);
+        return false;
+      }
+    };
 
     const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({
       '&': '&amp;',
@@ -904,8 +937,8 @@
         }
 
         const employee = employeeByNumber[values.employee_no.toLocaleUpperCase()];
-        if (!reason && !employee) reason = 'Employee number was not found in the demo roster.';
-        if (!reason && !employee.active) reason = 'This employee is inactive in the demo roster.';
+        if (!reason && !employee) reason = 'Employee number was not found.';
+        if (!reason && !employee.active) reason = 'This employee is inactive.';
 
         if (!reason && !/^\d{4}-\d{2}-\d{2}$/.test(values.work_date)) {
           reason = 'Work date must use YYYY-MM-DD format.';
@@ -1025,15 +1058,17 @@
       previewBody.innerHTML = '';
       document.querySelector('#import-accepted-button').disabled = true;
       currentPreview = null;
+      selectedFile = null;
       if (!file.name.toLocaleLowerCase().endsWith('.csv') && file.type !== 'text/csv') {
         setFeedback('Choose a .csv file to preview.', true);
         return;
       }
       if (file.size > 2 * 1024 * 1024) {
-        setFeedback('This file is larger than the 2 MB demo limit.', true);
+        setFeedback('This file is larger than the 2 MB limit.', true);
         return;
       }
 
+      selectedFile = file;
       setFeedback('Reading CSV locally in your browser…', false);
       try {
         const text = await file.text();
@@ -1063,11 +1098,6 @@
       readFile(event.dataTransfer.files[0]);
     });
 
-    document.querySelector('[data-load-sample-csv]').addEventListener('click', () => {
-      fileInput.value = '';
-      previewCsv(sampleCsv, 'fictional_sample_time_records.csv');
-    });
-
     document.querySelector('[data-download-csv-template]').addEventListener('click', () => {
       const csv = `${requiredColumns.join(',')}\r\n`;
       const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
@@ -1086,21 +1116,31 @@
       previewBody.innerHTML = '';
       document.querySelector('#import-accepted-button').disabled = true;
       currentPreview = null;
+      selectedFile = null;
       setFeedback('', false);
     });
 
-    document.querySelector('[data-import-accepted]').addEventListener('click', () => {
-      if (!currentPreview || currentPreview.accepted.length === 0) return;
-      const acceptedRecords = currentPreview.accepted.map(({ record }) => ({ ...record, id: nextRecordId++ }));
-      records = [...acceptedRecords, ...records];
-      const importedCount = acceptedRecords.length;
-      preview.hidden = true;
-      previewBody.innerHTML = '';
-      document.querySelector('#import-accepted-button').disabled = true;
-      currentPreview = null;
-      setFeedback('', false);
-      renderRecords();
-      showToast(`Imported ${importedCount} accepted time record${importedCount === 1 ? '' : 's'} into this demo.`);
+    document.querySelector('[data-import-accepted]').addEventListener('click', async () => {
+      if (!currentPreview || currentPreview.accepted.length === 0 || !selectedFile) return;
+      const formData = new FormData();
+      formData.append('file', selectedFile);
+      try {
+        const result = await window.payrollApi.apiFetch('/api/time-records/import', {
+          method: 'POST',
+          body: formData,
+        });
+        preview.hidden = true;
+        previewBody.innerHTML = '';
+        document.querySelector('#import-accepted-button').disabled = true;
+        currentPreview = null;
+        selectedFile = null;
+        setFeedback('', false);
+        if (!await loadRecords()) return;
+        const rejectedCount = result.rejected.length;
+        showToast(`Imported ${result.accepted.length} time record${result.accepted.length === 1 ? '' : 's'}${rejectedCount ? `; ${rejectedCount} row${rejectedCount === 1 ? '' : 's'} rejected` : ''}.`);
+      } catch (error) {
+        setFeedback(error.message, true);
+      }
     });
 
     [searchInput, dateFilter].forEach((control) => {
@@ -1110,7 +1150,7 @@
     document.querySelector('[data-clear-time-filters]').addEventListener('click', () => {
       searchInput.value = '';
       dateFilter.value = '';
-      renderRecords();
+      loadRecords();
       searchInput.focus();
     });
 
@@ -1125,291 +1165,182 @@
     const tableBody = document.querySelector('#payroll-breakdown-body');
     const tableFooter = document.querySelector('#payroll-breakdown-footer');
     if (!periodSelect || !rateSelect || !computeButton || !resetButton || !tableBody || !tableFooter) return;
+    const periodDialog = document.querySelector('#period-dialog');
+    const periodForm = document.querySelector('#period-form');
 
-    const employees = [
-      { number: 'PSU-PT-001', name: 'Alyssa Mendoza', rate: 110, status: 'Active' },
-      { number: 'PSU-PT-002', name: 'Benjamin Cruz', rate: 125, status: 'Active' },
-      { number: 'PSU-PT-003', name: 'Camille Reyes', rate: 105, status: 'Active' },
-      { number: 'PSU-PT-004', name: 'Daniel Flores', rate: 115, status: 'Active' },
-      { number: 'PSU-PT-005', name: 'Elena Bautista', rate: 100, status: 'Inactive' },
-      { number: 'PSU-PT-006', name: 'Francis Villanueva', rate: 110, status: 'Active' },
-    ];
-    const records = [
-      { employeeNo: 'PSU-PT-001', workDate: '2026-11-16', timeIn: '08:00', timeOut: '12:00', breakMinutes: 0 },
-      { employeeNo: 'PSU-PT-002', workDate: '2026-11-16', timeIn: '13:00', timeOut: '17:30', breakMinutes: 30 },
-      { employeeNo: 'PSU-PT-003', workDate: '2026-11-17', timeIn: '09:00', timeOut: '13:00', breakMinutes: 0 },
-      { employeeNo: 'PSU-PT-004', workDate: '2026-11-17', timeIn: '13:00', timeOut: '17:00', breakMinutes: 0 },
-      { employeeNo: 'PSU-PT-006', workDate: '2026-11-18', timeIn: '08:30', timeOut: '12:30', breakMinutes: 0 },
-      { employeeNo: 'PSU-PT-001', workDate: '2026-11-18', timeIn: '13:00', timeOut: '17:00', breakMinutes: 0 },
-    ];
-    const periods = {
-      'nov-16-30-2026': { start: '2026-11-16', end: '2026-11-30' },
-      'nov-01-15-2026': { start: '2026-11-01', end: '2026-11-15' },
-      'jan-01-15-2027': { start: '2027-01-01', end: '2027-01-15' },
-    };
-    const rateSets = [
-      {
-        id: '2025-demo',
-        name: '2025 Demo Rate Set',
-        effectiveFrom: '2025-01-01',
-        effectiveTo: '2025-12-31',
-        status: 'Archived',
-        deductions: {
-          sss: { method: 'percent', value: 4, threshold: 0, cap: 850 },
-          philhealth: { method: 'percent', value: 1.8, threshold: 0, cap: 900 },
-          pagibig: { method: 'fixed', value: 90, threshold: 0, cap: 90 },
-          tax: { method: 'percent', value: 0, threshold: 18000, cap: 800 },
-        },
-      },
-      {
-        id: '2026-illustrative',
-        name: '2026 Illustrative Set',
-        effectiveFrom: '2026-01-01',
-        effectiveTo: '2026-12-31',
-        status: 'Active',
-        deductions: {
-          sss: { method: 'percent', value: 4.5, threshold: 0, cap: 900 },
-          philhealth: { method: 'percent', value: 2, threshold: 0, cap: 1000 },
-          pagibig: { method: 'fixed', value: 100, threshold: 0, cap: 100 },
-          tax: { method: 'percent', value: 1.5, threshold: 20000, cap: 1000 },
-        },
-      },
-      {
-        id: '2027-draft',
-        name: '2027 Draft Rules',
-        effectiveFrom: '2027-01-01',
-        effectiveTo: '2027-12-31',
-        status: 'Scheduled',
-        deductions: {
-          sss: { method: 'percent', value: 5, threshold: 0, cap: 950 },
-          philhealth: { method: 'percent', value: 2.2, threshold: 0, cap: 1050 },
-          pagibig: { method: 'fixed', value: 100, threshold: 0, cap: 100 },
-          tax: { method: 'percent', value: 1.5, threshold: 22000, cap: 1100 },
-        },
-      },
-    ];
+    const feedback = document.querySelector('#payroll-feedback');
     const summary = {
       employees: document.querySelector('#payroll-employee-count'),
       gross: document.querySelector('#payroll-gross-total'),
       deductions: document.querySelector('#payroll-deduction-total'),
       net: document.querySelector('#payroll-net-total'),
       inputStatus: document.querySelector('#payroll-input-status'),
-      feedback: document.querySelector('#payroll-feedback'),
       caption: document.querySelector('#payroll-breakdown-caption'),
       resultStatus: document.querySelector('#payroll-result-status'),
     };
-    const moneyFormat = new Intl.NumberFormat('en-PH', {
-      style: 'currency',
-      currency: 'PHP',
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
+    const moneyFormat = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' });
     const hoursFormat = new Intl.NumberFormat('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    const roundMoney = (amount) => Math.round((amount + Number.EPSILON) * 100) / 100;
-    let calculation = null;
+    let periods = [];
+    let rateSets = [];
+    let timeRecords = [];
 
     const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      '"': '&quot;',
-      "'": '&#39;',
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
     })[character]);
-
-    const getPeriod = () => periods[periodSelect.value];
-    const getPeriodRecords = () => {
-      const period = getPeriod();
-      return records.filter((record) => record.workDate >= period.start && record.workDate <= period.end);
-    };
-    const getApplicableRateSets = () => {
-      const period = getPeriod();
-      return rateSets.filter((rateSet) =>
-        rateSet.effectiveFrom <= period.start && rateSet.effectiveTo >= period.end
-      );
-    };
-
     const setFeedback = (message, isError) => {
-      summary.feedback.textContent = message;
-      summary.feedback.className = isError ? 'payroll-feedback payroll-feedback-error' : 'payroll-feedback';
-      summary.feedback.hidden = !message;
+      feedback.textContent = message;
+      feedback.className = isError ? 'payroll-feedback payroll-feedback-error' : 'payroll-feedback';
+      feedback.hidden = !message;
     };
-
-    const clearCalculation = () => {
-      calculation = null;
-      summary.employees.textContent = '—';
-      summary.gross.textContent = '—';
-      summary.deductions.textContent = '—';
-      summary.net.textContent = '—';
-      summary.caption.textContent = 'Run the calculation to preview per-employee gross pay, deductions, and net pay.';
-      summary.resultStatus.textContent = 'No calculation run yet.';
-      tableBody.innerHTML = '<tr class="payroll-empty-row"><td colspan="10">Choose a period with sample time records, then select Compute payroll.</td></tr>';
+    const selectedPeriod = () => periods.find((item) => String(item.id) === periodSelect.value);
+    const applicableRateSets = (period) => rateSets.filter((item) =>
+      item.status === 'Active' && item.verified && item.effective_from <= period.start_date &&
+      (!item.effective_to || item.effective_to >= period.end_date)
+    );
+    const clearResult = () => {
+      summary.employees.textContent = '?';
+      summary.gross.textContent = '?';
+      summary.deductions.textContent = '?';
+      summary.net.textContent = '?';
+      summary.caption.textContent = 'Run payroll to create a saved draft for review.';
+      summary.resultStatus.textContent = 'No payroll run created.';
+      tableBody.innerHTML = '<tr class="payroll-empty-row"><td colspan="6">Choose a period with time records, then select Compute payroll.</td></tr>';
       tableFooter.hidden = true;
       tableFooter.innerHTML = '';
       resetButton.disabled = true;
     };
-
     const updateInputs = () => {
-      clearCalculation();
+      clearResult();
       setFeedback('', false);
-      const applicableRateSets = getApplicableRateSets();
-      rateSelect.innerHTML = applicableRateSets.length
-        ? applicableRateSets.map((rateSet) =>
-          `<option value="${escapeHtml(rateSet.id)}">${escapeHtml(rateSet.name)} · ${escapeHtml(rateSet.status)}</option>`
-        ).join('')
-        : '<option value="">No effective rate set for this period</option>';
-      rateSelect.disabled = applicableRateSets.length === 0;
-
-      const periodRecords = getPeriodRecords();
-      const employeeCount = new Set(periodRecords.map((record) => record.employeeNo)).size;
-      if (periodRecords.length) {
-        summary.inputStatus.textContent = `${periodRecords.length} validated sample shift${periodRecords.length === 1 ? '' : 's'} across ${employeeCount} employee${employeeCount === 1 ? '' : 's'} for this period.`;
-      } else {
-        summary.inputStatus.textContent = 'No validated sample time records are available for this period.';
-      }
-      computeButton.disabled = periodRecords.length === 0 || applicableRateSets.length === 0;
-    };
-
-    const calculateDeduction = (grossPay, rule) => {
-      if (grossPay < rule.threshold) return 0;
-      const amount = rule.method === 'percent'
-        ? grossPay * rule.value / 100
-        : rule.value;
-      return roundMoney(rule.cap === null ? amount : Math.min(amount, rule.cap));
-    };
-
-    const computePayroll = () => {
-      const period = getPeriod();
-      const rateSet = getApplicableRateSets().find((item) => item.id === rateSelect.value);
-      if (!rateSet) {
-        setFeedback('No rate set covers the entire selected payroll period. Choose a period with an effective demo rate set.', true);
+      const period = selectedPeriod();
+      if (!period) {
+        rateSelect.innerHTML = '<option value="">Select a payroll period first</option>';
+        rateSelect.disabled = true;
+        summary.inputStatus.textContent = 'Select a payroll period.';
+        computeButton.disabled = true;
         return;
       }
-
-      const periodRecords = getPeriodRecords();
-      if (!periodRecords.length) {
-        setFeedback('No validated sample time records match the selected period. No calculation was produced.', true);
-        return;
-      }
-
-      const groupedRecords = new Map();
-      for (const record of periodRecords) {
-        const employee = employees.find((item) => item.number === record.employeeNo);
-        if (!employee || employee.status !== 'Active') {
-          setFeedback(`Cannot calculate payroll: ${record.employeeNo} is missing from the active demo employee roster.`, true);
-          return;
-        }
-        if (!Number.isFinite(employee.rate) || employee.rate <= 0) {
-          setFeedback(`Cannot calculate payroll: ${employee.number} has no valid hourly demo rate.`, true);
-          return;
-        }
-
-        const [inHour, inMinute] = record.timeIn.split(':').map(Number);
-        const [outHour, outMinute] = record.timeOut.split(':').map(Number);
-        const shiftMinutes = outHour * 60 + outMinute - (inHour * 60 + inMinute) - record.breakMinutes;
-        if (!Number.isSafeInteger(shiftMinutes) || shiftMinutes <= 0) {
-          setFeedback(`Cannot calculate payroll: ${employee.number} has an invalid validated shift duration.`, true);
-          return;
-        }
-
-        const employeeTotal = groupedRecords.get(employee.number) || {
-          employee,
-          minutes: 0,
-          grossPay: 0,
-        };
-        employeeTotal.minutes += shiftMinutes;
-        groupedRecords.set(employee.number, employeeTotal);
-      }
-
-      const rows = [...groupedRecords.values()].map(({ employee, minutes }) => {
-        const hours = minutes / 60;
-        const grossPay = roundMoney(hours * employee.rate);
-        const sss = calculateDeduction(grossPay, rateSet.deductions.sss);
-        const philhealth = calculateDeduction(grossPay, rateSet.deductions.philhealth);
-        const pagibig = calculateDeduction(grossPay, rateSet.deductions.pagibig);
-        const tax = calculateDeduction(grossPay, rateSet.deductions.tax);
-        const totalDeductions = roundMoney(sss + philhealth + pagibig + tax);
-        return {
-          employee,
-          hours,
-          grossPay,
-          sss,
-          philhealth,
-          pagibig,
-          tax,
-          totalDeductions,
-          netPay: roundMoney(grossPay - totalDeductions),
-        };
-      }).sort((a, b) => a.employee.name.localeCompare(b.employee.name));
-
-      const totals = rows.reduce((result, row) => ({
-        hours: result.hours + row.hours,
-        grossPay: roundMoney(result.grossPay + row.grossPay),
-        sss: roundMoney(result.sss + row.sss),
-        philhealth: roundMoney(result.philhealth + row.philhealth),
-        pagibig: roundMoney(result.pagibig + row.pagibig),
-        tax: roundMoney(result.tax + row.tax),
-        deductions: roundMoney(result.deductions + row.totalDeductions),
-        netPay: roundMoney(result.netPay + row.netPay),
-      }), {
-        hours: 0,
-        grossPay: 0,
-        sss: 0,
-        philhealth: 0,
-        pagibig: 0,
-        tax: 0,
-        deductions: 0,
-        netPay: 0,
-      });
-
-      calculation = { rows, totals, period, rateSet };
-      summary.employees.textContent = String(rows.length);
-      summary.gross.textContent = moneyFormat.format(totals.grossPay);
-      summary.deductions.textContent = moneyFormat.format(totals.deductions);
-      summary.net.textContent = moneyFormat.format(totals.netPay);
-      summary.caption.textContent = `${periodRecords.length} validated sample shift${periodRecords.length === 1 ? '' : 's'} · ${rateSet.name} · effective ${rateSet.effectiveFrom} to ${rateSet.effectiveTo}.`;
-      summary.resultStatus.textContent = `Calculated ${hoursFormat.format(totals.hours)} regular hours across ${rows.length} employees. Preview only; not saved.`;
-      tableBody.innerHTML = rows.map((row) => `<tr>
-        <td><span class="payroll-person-copy"><strong>${escapeHtml(row.employee.name)}</strong><small>${escapeHtml(row.employee.number)}</small></span></td>
-        <td class="payroll-numeric">${hoursFormat.format(row.hours)}</td>
-        <td class="payroll-numeric">${moneyFormat.format(row.employee.rate)}</td>
-        <td class="payroll-numeric payroll-emphasis">${moneyFormat.format(row.grossPay)}</td>
-        <td class="payroll-numeric">${moneyFormat.format(row.sss)}</td>
-        <td class="payroll-numeric">${moneyFormat.format(row.philhealth)}</td>
-        <td class="payroll-numeric">${moneyFormat.format(row.pagibig)}</td>
-        <td class="payroll-numeric">${moneyFormat.format(row.tax)}</td>
-        <td class="payroll-numeric">${moneyFormat.format(row.totalDeductions)}</td>
-        <td class="payroll-numeric payroll-emphasis">${moneyFormat.format(row.netPay)}</td>
-      </tr>`).join('');
-      tableFooter.innerHTML = `<tr>
-        <th scope="row">TOTAL</th>
-        <td class="payroll-numeric">${hoursFormat.format(totals.hours)}</td>
-        <td>—</td>
-        <td class="payroll-numeric">${moneyFormat.format(totals.grossPay)}</td>
-        <td class="payroll-numeric">${moneyFormat.format(totals.sss)}</td>
-        <td class="payroll-numeric">${moneyFormat.format(totals.philhealth)}</td>
-        <td class="payroll-numeric">${moneyFormat.format(totals.pagibig)}</td>
-        <td class="payroll-numeric">${moneyFormat.format(totals.tax)}</td>
-        <td class="payroll-numeric">${moneyFormat.format(totals.deductions)}</td>
-        <td class="payroll-numeric">${moneyFormat.format(totals.netPay)}</td>
-      </tr>`;
-      tableFooter.hidden = false;
-      resetButton.disabled = false;
-      setFeedback('', false);
-      showToast('Payroll calculation preview completed in this browser. No run was saved.');
+      const sets = applicableRateSets(period);
+      rateSelect.innerHTML = sets.length
+        ? sets.map((item) => `<option value="${item.id}">${escapeHtml(item.name)}</option>`).join('')
+        : '<option value="">No verified rate set covers this period</option>';
+      rateSelect.disabled = sets.length === 0;
+      const recordCount = timeRecords.filter((item) => item.work_date >= period.start_date && item.work_date <= period.end_date).length;
+      summary.inputStatus.textContent = recordCount
+        ? `${recordCount} saved time record${recordCount === 1 ? '' : 's'} are available.`
+        : 'No saved time records exist for this period.';
+      computeButton.disabled = recordCount === 0 || sets.length === 0;
     };
+    const loadInputs = async () => {
+      try {
+        const [periodData, configData, recordData] = await Promise.all([
+          window.payrollApi.apiFetch('/api/payroll-periods'),
+          window.payrollApi.apiFetch('/api/payroll-config'),
+          window.payrollApi.apiFetch('/api/time-records'),
+        ]);
+        periods = periodData.payroll_periods;
+        rateSets = configData.rate_sets;
+        timeRecords = recordData.time_records;
+        periodSelect.innerHTML = '<option value="">Select a payroll period</option>' + periods.map((item) =>
+          `<option value="${item.id}">${escapeHtml(item.name)} (${escapeHtml(item.start_date)} ? ${escapeHtml(item.end_date)})</option>`
+        ).join('');
+        updateInputs();
+      } catch (error) {
+        summary.inputStatus.textContent = error.message;
+        computeButton.disabled = true;
+      }
+    };
+
+    document.querySelector('#add-payroll-period').addEventListener('click', () => {
+      periodForm.reset();
+      document.querySelector('#period-form-error').hidden = true;
+      periodDialog.showModal();
+    });
+    document.querySelectorAll('[data-close-period]').forEach((button) => button.addEventListener('click', () => {
+      if (periodDialog.open) periodDialog.close();
+    }));
+    periodForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!periodForm.reportValidity()) return;
+      const error = document.querySelector('#period-form-error');
+      error.hidden = true;
+      try {
+        const result = await window.payrollApi.apiFetch('/api/payroll-periods', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: document.querySelector('#period-name').value.trim(),
+            start_date: document.querySelector('#period-start').value,
+            end_date: document.querySelector('#period-end').value,
+          }),
+        });
+        if (!await loadInputs()) return;
+        periodSelect.value = String(result.payroll_period.id);
+        updateInputs();
+        periodDialog.close();
+        showToast('Payroll period created.');
+      } catch (requestError) {
+        error.textContent = requestError.message;
+        error.hidden = false;
+      }
+    });
 
     periodSelect.addEventListener('change', updateInputs);
     rateSelect.addEventListener('change', () => {
-      clearCalculation();
+      clearResult();
       setFeedback('', false);
     });
-    computeButton.addEventListener('click', computePayroll);
+    computeButton.addEventListener('click', async () => {
+      const period = selectedPeriod();
+      if (!period || !rateSelect.value) return;
+      computeButton.disabled = true;
+      setFeedback('', false);
+      try {
+        const result = await window.payrollApi.apiFetch('/api/payroll-runs', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ period_id: period.id, rate_set_id: Number(rateSelect.value) }),
+        });
+        const run = result.payroll_run;
+        const rows = run.items.map((item) => {
+          const detail = JSON.parse(item.calculation_breakdown || '{}');
+          const deductionList = (detail.deductions || []).map((deduction) =>
+            `${escapeHtml(deduction.name)}: ${moneyFormat.format(Number(deduction.amount))}`
+          ).join('<br>') || 'None';
+          return `<tr>
+            <td><span class="payroll-person-copy"><strong>${escapeHtml(item.full_name)}</strong><small>${escapeHtml(item.employee_number)}</small></span></td>
+            <td class="payroll-numeric">${hoursFormat.format(Number(item.regular_hours))}</td>
+            <td class="payroll-numeric">${hoursFormat.format(Number(item.overtime_hours))}</td>
+            <td class="payroll-numeric payroll-emphasis">${moneyFormat.format(Number(item.gross_pay))}</td>
+            <td>${deductionList}</td>
+            <td class="payroll-numeric payroll-emphasis">${moneyFormat.format(Number(item.net_pay))}</td>
+          </tr>`;
+        }).join('');
+        tableBody.innerHTML = rows || '<tr class="payroll-empty-row"><td colspan="6">No active employees have time records for this period.</td></tr>';
+        summary.employees.textContent = String(run.items.length);
+        summary.gross.textContent = moneyFormat.format(Number(run.total_gross));
+        summary.deductions.textContent = moneyFormat.format(Number(run.total_deductions));
+        summary.net.textContent = moneyFormat.format(Number(run.total_net));
+        summary.caption.textContent = `${run.period_name} ? ${run.run_number}`;
+        summary.resultStatus.textContent = `Saved as ${run.status}. Submit the run for Office Head review.`;
+        tableFooter.hidden = true;
+        tableFooter.innerHTML = '';
+        resetButton.disabled = false;
+        showToast(`Payroll run ${run.run_number} created.`);
+      } catch (error) {
+        setFeedback(error.message, true);
+      } finally {
+        const period = selectedPeriod();
+        computeButton.disabled = !period || !rateSelect.value ||
+          !timeRecords.some((record) => record.work_date >= period.start_date && record.work_date <= period.end_date);
+      }
+    });
     resetButton.addEventListener('click', () => {
-      clearCalculation();
+      clearResult();
       setFeedback('', false);
     });
 
-    updateInputs();
+    loadInputs();
   }
 
   function initializePayrollReview() {
@@ -1418,263 +1349,183 @@
     const returnForm = document.querySelector('#review-return-form');
     if (!tableBody || !dialog || !returnForm) return;
 
-    const makeLine = (employeeNo, name, hours, grossPay, sss, philhealth, pagibig, tax, totalDeductions, netPay) => ({
-      employeeNo,
-      name,
-      hours,
-      grossPay,
-      sss,
-      philhealth,
-      pagibig,
-      tax,
-      totalDeductions,
-      netPay,
-    });
-    let runs = [
-      {
-        id: 'PR-2026-011',
-        period: 'Nov 16–30, 2026',
-        employeeCount: 5,
-        grossPay: 2700,
-        deductions: 675.5,
-        netPay: 2024.5,
-        preparedBy: 'Maria Clara',
-        preparedOn: 'Nov 30, 2026',
-        rateSet: '2026 Illustrative Set',
-        status: 'In Review',
-        reviewNote: '',
-        rows: [
-          makeLine('PSU-PT-001', 'Alyssa Mendoza', 8, 880, 39.6, 17.6, 100, 0, 157.2, 722.8),
-          makeLine('PSU-PT-002', 'Benjamin Cruz', 4, 500, 22.5, 10, 100, 0, 132.5, 367.5),
-          makeLine('PSU-PT-003', 'Camille Reyes', 4, 420, 18.9, 8.4, 100, 0, 127.3, 292.7),
-          makeLine('PSU-PT-004', 'Daniel Flores', 4, 460, 20.7, 9.2, 100, 0, 129.9, 330.1),
-          makeLine('PSU-PT-006', 'Francis Villanueva', 4, 440, 19.8, 8.8, 100, 0, 128.6, 311.4),
-        ],
-      },
-      {
-        id: 'PR-2026-010',
-        period: 'Nov 1–15, 2026',
-        employeeCount: 3,
-        grossPay: 3410,
-        deductions: 521.65,
-        netPay: 2888.35,
-        preparedBy: 'Ana Reyes',
-        preparedOn: 'Nov 15, 2026',
-        rateSet: '2026 Illustrative Set',
-        status: 'Approved',
-        reviewNote: 'Approved by Jose Ramos after review on Nov 15, 2026.',
-        rows: [
-          makeLine('PSU-PT-001', 'Alyssa Mendoza', 12, 1320, 59.4, 26.4, 100, 0, 185.8, 1134.2),
-          makeLine('PSU-PT-002', 'Benjamin Cruz', 10, 1250, 56.25, 25, 100, 0, 181.25, 1068.75),
-          makeLine('PSU-PT-003', 'Camille Reyes', 8, 840, 37.8, 16.8, 100, 0, 154.6, 685.4),
-        ],
-      },
-      {
-        id: 'PR-2026-009',
-        period: 'Oct 16–31, 2026',
-        employeeCount: 2,
-        grossPay: 1130,
-        deductions: 273.45,
-        netPay: 856.55,
-        preparedBy: 'Maria Clara',
-        preparedOn: 'Oct 31, 2026',
-        rateSet: '2026 Illustrative Set',
-        status: 'Returned',
-        reviewNote: 'Returned by Jose Ramos: Please reconcile the missing shift entry before resubmitting this demo run.',
-        rows: [
-          makeLine('PSU-PT-004', 'Daniel Flores', 6, 690, 31.05, 13.8, 100, 0, 144.85, 545.15),
-          makeLine('PSU-PT-006', 'Francis Villanueva', 4, 440, 19.8, 8.8, 100, 0, 128.6, 311.4),
-        ],
-      },
-    ];
-
     const searchInput = document.querySelector('#review-search');
     const statusFilter = document.querySelector('#review-status-filter');
     const emptyState = document.querySelector('#review-empty-state');
-    const reviewActions = document.querySelector('#review-dialog-actions');
+    const actions = document.querySelector('#review-dialog-actions');
     const approvalConfirmation = document.querySelector('#review-approval-confirm');
     const existingNote = document.querySelector('#review-existing-note');
     const returnNote = document.querySelector('#review-return-note');
-    const selected = {
-      id: null,
-      pendingCount: document.querySelector('#review-pending-count'),
-      approvedCount: document.querySelector('#review-approved-count'),
-      returnedCount: document.querySelector('#review-returned-count'),
-      pendingTotal: document.querySelector('#review-pending-total'),
-      visibleCount: document.querySelector('#review-visible-count'),
-      totalCount: document.querySelector('#review-total-count'),
-    };
-    const moneyFormat = new Intl.NumberFormat('en-PH', {
-      style: 'currency',
-      currency: 'PHP',
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
+    const submitButton = document.querySelector('[data-submit-run]');
+    const approveButton = document.querySelector('[data-start-approve]');
+    const rejectButton = document.querySelector('[data-start-return]');
+    const moneyFormat = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' });
     const hoursFormat = new Intl.NumberFormat('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      '"': '&quot;',
-      "'": '&#39;',
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
     })[character]);
+    const statusLabel = (status) => status === 'Submitted' ? 'In review' : status === 'Rejected' ? 'Rejected' : status;
     const statusClass = (status) => `review-status-${status.toLocaleLowerCase().replace(/\s+/g, '-')}`;
+    let runs = [];
+    let isOfficeHead = false;
+    let selectedRunId = null;
 
     const visibleRuns = () => {
       const query = searchInput.value.trim().toLocaleLowerCase();
       const status = statusFilter.value;
       return runs.filter((run) => {
-        const matchesQuery = !query ||
-          [run.id, run.period, run.preparedBy, run.status].some((value) => value.toLocaleLowerCase().includes(query));
-        return matchesQuery && (!status || run.status === status);
+        const matches = !query || [run.run_number, run.period_name, run.created_by_username, run.status]
+          .some((value) => String(value || '').toLocaleLowerCase().includes(query));
+        return matches && (!status || run.status === status);
       });
     };
-
     const renderRuns = () => {
       const shown = visibleRuns();
-      const pendingRuns = runs.filter((run) => run.status === 'In Review');
-      selected.pendingCount.textContent = String(pendingRuns.length);
-      selected.approvedCount.textContent = String(runs.filter((run) => run.status === 'Approved').length);
-      selected.returnedCount.textContent = String(runs.filter((run) => run.status === 'Returned').length);
-      selected.pendingTotal.textContent = moneyFormat.format(
-        pendingRuns.reduce((total, run) => total + run.netPay, 0)
+      const pending = runs.filter((run) => run.status === 'Submitted');
+      document.querySelector('#review-pending-count').textContent = String(pending.length);
+      document.querySelector('#review-approved-count').textContent = String(runs.filter((run) => run.status === 'Approved').length);
+      document.querySelector('#review-returned-count').textContent = String(runs.filter((run) => run.status === 'Rejected').length);
+      document.querySelector('#review-pending-total').textContent = moneyFormat.format(
+        pending.reduce((total, run) => total + Number(run.total_net), 0)
       );
-      selected.visibleCount.textContent = String(shown.length);
-      selected.totalCount.textContent = String(runs.length);
+      document.querySelector('#review-visible-count').textContent = String(shown.length);
+      document.querySelector('#review-total-count').textContent = String(runs.length);
       emptyState.hidden = shown.length > 0;
       tableBody.closest('.review-table-wrap').classList.toggle('has-no-review-results', shown.length === 0);
-
-      tableBody.innerHTML = shown.map((run) => {
-        const action = run.status === 'In Review' ? 'Review' : 'Details';
-        return `<tr>
-          <td><span class="review-run-id">${escapeHtml(run.id)}</span></td>
-          <td>${escapeHtml(run.period)}</td>
-          <td class="review-numeric">${run.employeeCount}</td>
-          <td class="review-numeric">${moneyFormat.format(run.grossPay)}</td>
-          <td class="review-numeric review-emphasis">${moneyFormat.format(run.netPay)}</td>
-          <td>${escapeHtml(run.preparedBy)}</td>
-          <td><span class="review-status ${statusClass(run.status)}"><span></span>${escapeHtml(run.status)}</span></td>
-          <td><button class="review-open-button" type="button" data-open-review="${escapeHtml(run.id)}">${action}</button></td>
-        </tr>`;
-      }).join('');
+      tableBody.innerHTML = shown.map((run) => `<tr>
+        <td><span class="review-run-id">${escapeHtml(run.run_number)}</span></td>
+        <td>${escapeHtml(run.period_name)}</td>
+        <td class="review-numeric">${Number(run.employee_count)}</td>
+        <td class="review-numeric">${moneyFormat.format(Number(run.total_gross))}</td>
+        <td class="review-numeric review-emphasis">${moneyFormat.format(Number(run.total_net))}</td>
+        <td>${escapeHtml(run.created_by_username)}</td>
+        <td><span class="review-status ${statusClass(run.status)}"><span></span>${escapeHtml(statusLabel(run.status))}</span></td>
+        <td><button class="review-open-button" type="button" data-open-review="${run.id}">View</button></td>
+      </tr>`).join('');
     };
-
     const setDecisionPanels = (showApproval, showReturn) => {
       approvalConfirmation.hidden = !showApproval;
       returnForm.hidden = !showReturn;
-      reviewActions.hidden = showApproval || showReturn;
+      actions.hidden = showApproval || showReturn;
     };
-
-    const openReview = (run) => {
-      selected.id = run.id;
-      document.querySelector('#review-dialog-title').textContent = run.id;
-      document.querySelector('#review-dialog-subtitle').textContent = `${run.employeeCount} employees · Prepared ${run.preparedOn}`;
-      document.querySelector('#review-detail-period').textContent = run.period;
-      document.querySelector('#review-detail-preparer').textContent = run.preparedBy;
-      document.querySelector('#review-detail-rates').textContent = run.rateSet;
-      const statusElement = document.querySelector('#review-detail-status');
-      statusElement.textContent = run.status;
-      statusElement.className = `review-detail-status ${statusClass(run.status)}`;
-      document.querySelector('#review-detail-employee-count').textContent = String(run.employeeCount);
-      document.querySelector('#review-detail-gross').textContent = moneyFormat.format(run.grossPay);
-      document.querySelector('#review-detail-deductions').textContent = moneyFormat.format(run.deductions);
-      document.querySelector('#review-detail-net').textContent = moneyFormat.format(run.netPay);
-      document.querySelector('#review-detail-table-body').innerHTML = run.rows.map((row) => `<tr>
-        <td><span class="review-detail-person"><strong>${escapeHtml(row.name)}</strong><small>${escapeHtml(row.employeeNo)}</small></span></td>
-        <td>${hoursFormat.format(row.hours)}</td>
-        <td>${moneyFormat.format(row.grossPay)}</td>
-        <td>${moneyFormat.format(row.sss)}</td>
-        <td>${moneyFormat.format(row.philhealth)}</td>
-        <td>${moneyFormat.format(row.pagibig)}</td>
-        <td>${moneyFormat.format(row.tax)}</td>
-        <td>${moneyFormat.format(row.netPay)}</td>
-      </tr>`).join('');
-      existingNote.textContent = run.reviewNote;
-      existingNote.hidden = !run.reviewNote;
-      existingNote.classList.toggle('review-existing-note-returned', run.status === 'Returned');
-      setDecisionPanels(false, false);
-      reviewActions.hidden = run.status !== 'In Review';
-      returnNote.value = '';
-      returnNote.setCustomValidity('');
-      dialog.showModal();
-    };
-
     const closeReview = () => {
       if (dialog.open) dialog.close();
-      selected.id = null;
+      selectedRunId = null;
       returnNote.value = '';
       returnNote.setCustomValidity('');
       setDecisionPanels(false, false);
     };
-
-    const updateSelectedRun = (status, note) => {
-      const run = runs.find((item) => item.id === selected.id);
-      if (!run || run.status !== 'In Review') return false;
-      run.status = status;
-      run.reviewNote = note;
-      return true;
+    const loadRuns = async () => {
+      try {
+        const [runData, me] = await Promise.all([
+          window.payrollApi.apiFetch('/api/payroll-runs'),
+          window.payrollApi.apiFetch('/api/me'),
+        ]);
+        runs = runData.payroll_runs;
+        isOfficeHead = me.user?.role === 'office_head';
+        renderRuns();
+      } catch (error) {
+        showToast(error.message);
+        tableBody.innerHTML = '<tr><td colspan="8">Payroll runs could not be loaded.</td></tr>';
+      }
+    };
+    const openReview = async (run) => {
+      selectedRunId = run.id;
+      try {
+        const response = await window.payrollApi.apiFetch(`/api/payroll-runs/${run.id}`);
+        const details = response.payroll_run;
+        document.querySelector('#review-dialog-title').textContent = details.run_number;
+        document.querySelector('#review-dialog-subtitle').textContent = `${details.items.length} employees ? ${details.status}`;
+        document.querySelector('#review-detail-period').textContent = `${details.period_name} (${details.start_date} ? ${details.end_date})`;
+        document.querySelector('#review-detail-preparer').textContent = details.created_by_username;
+        document.querySelector('#review-detail-rates').textContent = details.rate_set_name;
+        document.querySelector('#review-detail-status').textContent = statusLabel(details.status);
+        document.querySelector('#review-detail-employee-count').textContent = String(details.items.length);
+        document.querySelector('#review-detail-gross').textContent = moneyFormat.format(Number(details.total_gross));
+        document.querySelector('#review-detail-deductions').textContent = moneyFormat.format(Number(details.total_deductions));
+        document.querySelector('#review-detail-net').textContent = moneyFormat.format(Number(details.total_net));
+        document.querySelector('#review-detail-table-body').innerHTML = details.items.map((item) => `<tr>
+          <td><span class="review-detail-person"><strong>${escapeHtml(item.full_name)}</strong><small>${escapeHtml(item.employee_number)}</small></span></td>
+          <td>${hoursFormat.format(Number(item.regular_hours))}</td>
+          <td>${hoursFormat.format(Number(item.overtime_hours))}</td>
+          <td>${moneyFormat.format(Number(item.gross_pay))}</td>
+          <td>${moneyFormat.format(Number(item.total_deductions))}</td>
+          <td>${moneyFormat.format(Number(item.net_pay))}</td>
+        </tr>`).join('');
+        existingNote.textContent = details.review_note || '';
+        existingNote.hidden = !details.review_note;
+        existingNote.classList.toggle('review-existing-note-returned', details.status === 'Rejected');
+        approvalConfirmation.hidden = true;
+        returnForm.hidden = true;
+        actions.hidden = false;
+        submitButton.hidden = isOfficeHead || details.status !== 'Draft';
+        approveButton.hidden = !isOfficeHead || details.status !== 'Submitted';
+        rejectButton.hidden = !isOfficeHead || details.status !== 'Submitted';
+        returnNote.value = '';
+        returnNote.setCustomValidity('');
+        dialog.showModal();
+      } catch (error) {
+        showToast(error.message);
+      }
+    };
+    const applyDecision = async (action, payload) => {
+      if (!selectedRunId) return;
+      try {
+        await window.payrollApi.apiFetch(`/api/payroll-runs/${selectedRunId}/${action}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: payload ? JSON.stringify(payload) : undefined,
+        });
+        closeReview();
+        await loadRuns();
+        showToast(action === 'approve' ? 'Payroll run approved.' : action === 'reject' ? 'Payroll run rejected.' : 'Payroll run submitted for review.');
+      } catch (error) {
+        showToast(error.message);
+      }
     };
 
     tableBody.addEventListener('click', (event) => {
       const button = event.target.closest('[data-open-review]');
-      if (!button) return;
-      const run = runs.find((item) => item.id === button.dataset.openReview);
+      const run = button && runs.find((item) => item.id === Number(button.dataset.openReview));
       if (run) openReview(run);
     });
-
     [searchInput, statusFilter].forEach((control) => {
       control.addEventListener('input', renderRuns);
       control.addEventListener('change', renderRuns);
     });
-    document.querySelectorAll('[data-clear-review-filters]').forEach((button) => {
-      button.addEventListener('click', () => {
-        searchInput.value = '';
-        statusFilter.value = '';
-        renderRuns();
-        searchInput.focus();
-      });
-    });
-
+    document.querySelectorAll('[data-clear-review-filters]').forEach((button) => button.addEventListener('click', () => {
+      searchInput.value = '';
+      statusFilter.value = '';
+      renderRuns();
+      searchInput.focus();
+    }));
     document.querySelectorAll('[data-close-review]').forEach((button) => button.addEventListener('click', closeReview));
     dialog.addEventListener('click', (event) => {
       if (event.target === dialog) closeReview();
     });
-
     document.querySelector('[data-start-approve]').addEventListener('click', () => setDecisionPanels(true, false));
     document.querySelector('[data-cancel-approve]').addEventListener('click', () => setDecisionPanels(false, false));
-    document.querySelector('[data-confirm-approve]').addEventListener('click', () => {
-      if (!updateSelectedRun('Approved', `Approved by Jose Ramos on ${new Intl.DateTimeFormat('en-PH', {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-      }).format(new Date())}.`)) return;
-      closeReview();
-      renderRuns();
-      showToast('Payroll run approved in this demo. No payment was made.');
-    });
-
+    document.querySelector('[data-confirm-approve]').addEventListener('click', () => applyDecision('approve'));
     document.querySelector('[data-start-return]').addEventListener('click', () => {
       setDecisionPanels(false, true);
       returnNote.focus();
     });
     document.querySelector('[data-cancel-return]').addEventListener('click', () => setDecisionPanels(false, false));
-    returnNote.addEventListener('input', () => returnNote.setCustomValidity(''));
     returnForm.addEventListener('submit', (event) => {
       event.preventDefault();
-      const note = returnNote.value.trim();
-      if (note.length < 10) {
-        returnNote.setCustomValidity('Enter at least 10 non-space characters to explain what needs correction.');
+      const reason = returnNote.value.trim();
+      if (reason.length < 10) {
+        returnNote.setCustomValidity('Enter at least 10 characters to explain the rejection.');
         returnNote.reportValidity();
         return;
       }
       returnNote.setCustomValidity('');
-      if (!updateSelectedRun('Returned', `Returned by Jose Ramos: ${note}`)) return;
-      closeReview();
-      renderRuns();
-      showToast('Payroll run returned to the preparer in this demo.');
+      applyDecision('reject', { reason });
     });
+    returnNote.addEventListener('input', () => returnNote.setCustomValidity(''));
+    submitButton.addEventListener('click', () => applyDecision('submit'));
 
-    renderRuns();
+    loadRuns();
   }
 
   function initializePayrollRecords() {
@@ -1685,199 +1536,152 @@
     const dialog = document.querySelector('#payslip-dialog');
     if (!runSelect || !payslipBody || !registerBody || !registerFooter || !dialog) return;
 
-    const makeEmployee = (employeeNo, name, hours, rate, grossPay, sss, philhealth, pagibig, tax) => {
-      const deductions = sss + philhealth + pagibig + tax;
-      return {
-        employeeNo,
-        name,
-        hours,
-        rate,
-        grossPay,
-        sss,
-        philhealth,
-        pagibig,
-        tax,
-        deductions,
-        netPay: grossPay - deductions,
-      };
-    };
-    const runs = [
-      {
-        id: 'PR-2026-010',
-        period: 'Nov 1–15, 2026',
-        status: 'Approved',
-        employees: [
-          makeEmployee('PSU-PT-001', 'Alyssa Mendoza', 12, 110, 1320, 59.4, 26.4, 100, 0),
-          makeEmployee('PSU-PT-002', 'Benjamin Cruz', 10, 125, 1250, 56.25, 25, 100, 0),
-          makeEmployee('PSU-PT-003', 'Camille Reyes', 8, 105, 840, 37.8, 16.8, 100, 0),
-        ],
-      },
-      {
-        id: 'PR-2026-008',
-        period: 'Oct 1–15, 2026',
-        status: 'Approved',
-        employees: [
-          makeEmployee('PSU-PT-001', 'Alyssa Mendoza', 6, 110, 660, 29.7, 13.2, 100, 0),
-          makeEmployee('PSU-PT-004', 'Daniel Flores', 5, 115, 575, 25.88, 11.5, 100, 0),
-        ],
-      },
-    ];
-    const approvedRuns = runs.filter((run) => run.status === 'Approved');
-    const moneyFormat = new Intl.NumberFormat('en-PH', {
-      style: 'currency',
-      currency: 'PHP',
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
+    const moneyFormat = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' });
     const hoursFormat = new Intl.NumberFormat('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      '"': '&quot;',
-      "'": '&#39;',
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
     })[character]);
+    let runs = [];
+    let payslips = [];
+    let currentRun = null;
+    let currentPayslipId = null;
 
-    const getSelectedRun = () => approvedRuns.find((run) => run.id === runSelect.value);
-    const getTotals = (employees) => employees.reduce((totals, employee) => ({
-      hours: totals.hours + employee.hours,
-      grossPay: totals.grossPay + employee.grossPay,
-      sss: totals.sss + employee.sss,
-      philhealth: totals.philhealth + employee.philhealth,
-      pagibig: totals.pagibig + employee.pagibig,
-      tax: totals.tax + employee.tax,
-      deductions: totals.deductions + employee.deductions,
-      netPay: totals.netPay + employee.netPay,
-    }), {
-      hours: 0,
-      grossPay: 0,
-      sss: 0,
-      philhealth: 0,
-      pagibig: 0,
-      tax: 0,
-      deductions: 0,
-      netPay: 0,
-    });
-
+    const selectedRun = () => runs.find((run) => String(run.id) === runSelect.value);
+    const parseBreakdown = (item) => JSON.parse(item.calculation_breakdown || '{}');
+    const setEmptyState = () => {
+      document.querySelector('#payslip-employee-count').textContent = '0';
+      document.querySelector('#payslip-gross-total').textContent = moneyFormat.format(0);
+      document.querySelector('#payslip-deduction-total').textContent = moneyFormat.format(0);
+      document.querySelector('#payslip-net-total').textContent = moneyFormat.format(0);
+      document.querySelector('#payslip-visible-count').textContent = '0';
+      document.querySelector('#payslip-total-count').textContent = '0';
+      document.querySelector('#register-run-id').textContent = '?';
+      document.querySelector('#register-period').textContent = '?';
+      document.querySelector('#register-row-count').textContent = '0 employees';
+      payslipBody.innerHTML = '';
+      registerBody.innerHTML = '';
+      registerFooter.innerHTML = '';
+      document.querySelector('#payslip-empty-state').hidden = false;
+    };
     const renderPayslips = () => {
-      const run = getSelectedRun();
+      const run = selectedRun();
       const query = document.querySelector('#payslip-search').value.trim().toLocaleLowerCase();
-      const visibleEmployees = run.employees.filter((employee) =>
-        !query || `${employee.name} ${employee.employeeNo}`.toLocaleLowerCase().includes(query)
-      );
-      payslipBody.innerHTML = visibleEmployees.map((employee) => `<tr>
-        <td><span class="payroll-person-copy"><strong>${escapeHtml(employee.name)}</strong><small>${escapeHtml(employee.employeeNo)}</small></span></td>
-        <td class="payroll-numeric">${hoursFormat.format(employee.hours)}</td>
-        <td class="payroll-numeric">${moneyFormat.format(employee.grossPay)}</td>
-        <td class="payroll-numeric payroll-emphasis">${moneyFormat.format(employee.netPay)}</td>
+      const visible = run ? payslips.filter((item) => item.run_id === run.id &&
+        (!query || `${item.full_name} ${item.employee_number}`.toLocaleLowerCase().includes(query))) : [];
+      payslipBody.innerHTML = visible.map((item) => `<tr>
+        <td><span class="payroll-person-copy"><strong>${escapeHtml(item.full_name)}</strong><small>${escapeHtml(item.employee_number)}</small></span></td>
+        <td class="payroll-numeric">${hoursFormat.format(Number(item.regular_hours) + Number(item.overtime_hours))}</td>
+        <td class="payroll-numeric">${moneyFormat.format(Number(item.gross_pay))}</td>
+        <td class="payroll-numeric payroll-emphasis">${moneyFormat.format(Number(item.net_pay))}</td>
         <td><span class="review-status review-status-approved"><span></span>Approved</span></td>
-        <td><button class="review-open-button" type="button" data-open-payslip="${escapeHtml(employee.employeeNo)}">Generate</button></td>
+        <td><button class="review-open-button" type="button" data-open-payslip="${item.id}">View</button></td>
       </tr>`).join('');
-      document.querySelector('#payslip-empty-state').hidden = visibleEmployees.length > 0;
-      document.querySelector('#payslip-visible-count').textContent = String(visibleEmployees.length);
-      document.querySelector('#payslip-total-count').textContent = String(run.employees.length);
+      document.querySelector('#payslip-empty-state').hidden = visible.length > 0;
+      document.querySelector('#payslip-visible-count').textContent = String(visible.length);
+      document.querySelector('#payslip-total-count').textContent = String(run ? payslips.filter((item) => item.run_id === run.id).length : 0);
     };
-
     const renderRegister = () => {
-      const run = getSelectedRun();
-      const totals = getTotals(run.employees);
-      document.querySelector('#register-run-id').textContent = run.id;
-      document.querySelector('#register-period').textContent = run.period;
-      document.querySelector('#register-row-count').textContent =
-        `${run.employees.length} employee${run.employees.length === 1 ? '' : 's'} · ${hoursFormat.format(totals.hours)} hours`;
-      registerBody.innerHTML = run.employees.map((employee) => `<tr>
-        <td><span class="payroll-person-copy"><strong>${escapeHtml(employee.name)}</strong><small>${escapeHtml(employee.employeeNo)}</small></span></td>
-        <td class="payroll-numeric">${hoursFormat.format(employee.hours)}</td>
-        <td class="payroll-numeric">${moneyFormat.format(employee.rate)}</td>
-        <td class="payroll-numeric payroll-emphasis">${moneyFormat.format(employee.grossPay)}</td>
-        <td class="payroll-numeric">${moneyFormat.format(employee.sss)}</td>
-        <td class="payroll-numeric">${moneyFormat.format(employee.philhealth)}</td>
-        <td class="payroll-numeric">${moneyFormat.format(employee.pagibig)}</td>
-        <td class="payroll-numeric">${moneyFormat.format(employee.tax)}</td>
-        <td class="payroll-numeric">${moneyFormat.format(employee.deductions)}</td>
-        <td class="payroll-numeric payroll-emphasis">${moneyFormat.format(employee.netPay)}</td>
+      const run = currentRun;
+      if (!run) return;
+      const totalHours = run.items.reduce((sum, item) => sum + Number(item.regular_hours) + Number(item.overtime_hours), 0);
+      document.querySelector('#register-run-id').textContent = run.run_number;
+      document.querySelector('#register-period').textContent = run.period_name;
+      document.querySelector('#register-row-count').textContent = `${run.items.length} employees ? ${hoursFormat.format(totalHours)} hours`;
+      registerBody.innerHTML = run.items.map((item) => `<tr>
+        <td><span class="payroll-person-copy"><strong>${escapeHtml(item.full_name)}</strong><small>${escapeHtml(item.employee_number)}</small></span></td>
+        <td class="payroll-numeric">${hoursFormat.format(Number(item.regular_hours))}</td>
+        <td class="payroll-numeric">${hoursFormat.format(Number(item.overtime_hours))}</td>
+        <td class="payroll-numeric">${moneyFormat.format(Number(item.hourly_rate))}</td>
+        <td class="payroll-numeric payroll-emphasis">${moneyFormat.format(Number(item.gross_pay))}</td>
+        <td class="payroll-numeric">${moneyFormat.format(Number(item.total_deductions))}</td>
+        <td class="payroll-numeric payroll-emphasis">${moneyFormat.format(Number(item.net_pay))}</td>
       </tr>`).join('');
-      registerFooter.innerHTML = `<tr>
-        <th scope="row">TOTAL</th>
-        <td class="payroll-numeric">${hoursFormat.format(totals.hours)}</td>
-        <td>—</td>
-        <td class="payroll-numeric">${moneyFormat.format(totals.grossPay)}</td>
-        <td class="payroll-numeric">${moneyFormat.format(totals.sss)}</td>
-        <td class="payroll-numeric">${moneyFormat.format(totals.philhealth)}</td>
-        <td class="payroll-numeric">${moneyFormat.format(totals.pagibig)}</td>
-        <td class="payroll-numeric">${moneyFormat.format(totals.tax)}</td>
-        <td class="payroll-numeric">${moneyFormat.format(totals.deductions)}</td>
-        <td class="payroll-numeric">${moneyFormat.format(totals.netPay)}</td>
-      </tr>`;
+      registerFooter.innerHTML = `<tr><th scope="row">TOTAL</th><td colspan="3">${hoursFormat.format(totalHours)} hours</td>
+        <td class="payroll-numeric">${moneyFormat.format(Number(run.total_gross))}</td>
+        <td class="payroll-numeric">${moneyFormat.format(Number(run.total_deductions))}</td>
+        <td class="payroll-numeric">${moneyFormat.format(Number(run.total_net))}</td></tr>`;
     };
-
-    const renderRun = () => {
-      const run = getSelectedRun();
-      const totals = getTotals(run.employees);
-      document.querySelector('#payslip-employee-count').textContent = String(run.employees.length);
-      document.querySelector('#payslip-gross-total').textContent = moneyFormat.format(totals.grossPay);
-      document.querySelector('#payslip-deduction-total').textContent = moneyFormat.format(totals.deductions);
-      document.querySelector('#payslip-net-total').textContent = moneyFormat.format(totals.netPay);
-      renderPayslips();
-      renderRegister();
+    const renderRun = async () => {
+      const run = selectedRun();
+      if (!run) {
+        currentRun = null;
+        setEmptyState();
+        return;
+      }
+      try {
+        const result = await window.payrollApi.apiFetch(`/api/payroll-runs/${run.id}`);
+        currentRun = result.payroll_run;
+        document.querySelector('#payslip-employee-count').textContent = String(currentRun.items.length);
+        document.querySelector('#payslip-gross-total').textContent = moneyFormat.format(Number(currentRun.total_gross));
+        document.querySelector('#payslip-deduction-total').textContent = moneyFormat.format(Number(currentRun.total_deductions));
+        document.querySelector('#payslip-net-total').textContent = moneyFormat.format(Number(currentRun.total_net));
+        renderPayslips();
+        renderRegister();
+      } catch (error) {
+        showToast(error.message);
+      }
     };
-
-    const openPayslip = (run, employee) => {
-      document.querySelector('#payslip-dialog-title').textContent = 'Employee payslip';
-      document.querySelector('#payslip-period-label').textContent = run.period;
-      document.querySelector('#payslip-run-reference').textContent = `${run.id} · Approved`;
-      document.querySelector('#payslip-employee-name').textContent = employee.name;
-      document.querySelector('#payslip-employee-number').textContent = employee.employeeNo;
-      document.querySelector('#payslip-hourly-rate').textContent = moneyFormat.format(employee.rate);
-      document.querySelector('#payslip-hours').textContent = hoursFormat.format(employee.hours);
-      document.querySelector('#payslip-gross').textContent = moneyFormat.format(employee.grossPay);
-      document.querySelector('#payslip-sss').textContent = moneyFormat.format(employee.sss);
-      document.querySelector('#payslip-philhealth').textContent = moneyFormat.format(employee.philhealth);
-      document.querySelector('#payslip-pagibig').textContent = moneyFormat.format(employee.pagibig);
-      document.querySelector('#payslip-tax').textContent = moneyFormat.format(employee.tax);
-      document.querySelector('#payslip-total-deductions').textContent = moneyFormat.format(employee.deductions);
-      document.querySelector('#payslip-net').textContent = moneyFormat.format(employee.netPay);
-      dialog.showModal();
+    const loadRuns = async () => {
+      try {
+        const [runData, payslipData] = await Promise.all([
+          window.payrollApi.apiFetch('/api/payroll-runs'),
+          window.payrollApi.apiFetch('/api/payslips'),
+        ]);
+        runs = runData.payroll_runs.filter((run) => run.status === 'Approved');
+        payslips = payslipData.payslips;
+        runSelect.innerHTML = runs.length
+          ? runs.map((run) => `<option value="${run.id}">${escapeHtml(run.period_name)} ? ${escapeHtml(run.run_number)}</option>`).join('')
+          : '<option value="">No approved payroll runs</option>';
+        if (runs.length) {
+          runSelect.value = String(runs[0].id);
+          await renderRun();
+        } else {
+          setEmptyState();
+        }
+      } catch (error) {
+        showToast(error.message);
+        setEmptyState();
+      }
     };
-
-    const csvCell = (value) => `"${String(value).replace(/"/g, '""')}"`;
-    const downloadRegister = () => {
-      const run = getSelectedRun();
-      const rows = [
-        ['Run ID', 'Pay period', 'Status', 'Employee ID', 'Employee', 'Hours', 'Hourly rate', 'Gross pay', 'SSS', 'PhilHealth', 'Pag-IBIG', 'Tax', 'Total deductions', 'Net pay'],
-        ...run.employees.map((employee) => [
-          run.id,
-          run.period,
-          run.status,
-          employee.employeeNo,
-          employee.name,
-          employee.hours.toFixed(2),
-          employee.rate.toFixed(2),
-          employee.grossPay.toFixed(2),
-          employee.sss.toFixed(2),
-          employee.philhealth.toFixed(2),
-          employee.pagibig.toFixed(2),
-          employee.tax.toFixed(2),
-          employee.deductions.toFixed(2),
-          employee.netPay.toFixed(2),
-        ]),
-      ];
-      const csv = `\uFEFF${rows.map((row) => row.map(csvCell).join(',')).join('\r\n')}`;
-      const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-      const download = document.createElement('a');
-      download.href = url;
-      download.download = `payroll-register-${run.id.toLocaleLowerCase()}.csv`;
-      document.body.append(download);
-      download.click();
-      download.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast('Downloaded the fictional payroll register CSV.');
+    const openPayslip = async (itemId) => {
+      try {
+        const response = await window.payrollApi.apiFetch(`/api/payslips/${itemId}`);
+        const item = response.payslip;
+        currentPayslipId = itemId;
+        document.querySelector('#payslip-dialog-title').textContent = item.period_name;
+        document.querySelector('#payslip-period-label').textContent = `${item.start_date} ? ${item.end_date}`;
+        document.querySelector('#payslip-run-reference').textContent = item.run_number;
+        document.querySelector('#payslip-employee-name').textContent = item.full_name;
+        document.querySelector('#payslip-employee-number').textContent = item.employee_number;
+        document.querySelector('#payslip-hourly-rate').textContent = moneyFormat.format(Number(item.hourly_rate));
+        document.querySelector('#payslip-hours').textContent = hoursFormat.format(Number(item.regular_hours));
+        document.querySelector('#payslip-overtime-hours').textContent = hoursFormat.format(Number(item.overtime_hours));
+        document.querySelector('#payslip-gross').textContent = moneyFormat.format(Number(item.gross_pay));
+        document.querySelector('#payslip-deduction-lines').innerHTML = response.deductions.map((deduction) =>
+          `<div class="payslip-line-item payslip-deduction"><span>${escapeHtml(deduction.name)}</span><strong>${moneyFormat.format(Number(deduction.amount))}</strong></div>`
+        ).join('');
+        document.querySelector('#payslip-total-deductions').textContent = moneyFormat.format(Number(item.total_deductions));
+        document.querySelector('#payslip-net').textContent = moneyFormat.format(Number(item.net_pay));
+        dialog.showModal();
+      } catch (error) {
+        showToast(error.message);
+      }
     };
-
-    runSelect.innerHTML = approvedRuns.map((run) =>
-      `<option value="${escapeHtml(run.id)}">${escapeHtml(run.period)} · ${escapeHtml(run.id)}</option>`
-    ).join('');
-    runSelect.value = approvedRuns[0].id;
+    const downloadBlob = async (url, filename) => {
+      const response = await fetch(url, { credentials: 'same-origin' });
+      if (!response.ok) {
+        const data = await response.json().catch(() => null);
+        throw new Error(data?.error || 'The download could not be completed.');
+      }
+      const objectUrl = URL.createObjectURL(await response.blob());
+      const link = document.createElement('a');
+      link.href = objectUrl;
+      link.download = filename;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+    };
 
     const tabs = [...document.querySelectorAll('[data-payroll-record-tab]')];
     const setActiveTab = (name) => {
@@ -1888,19 +1692,7 @@
         document.querySelector(`#${tab.getAttribute('aria-controls')}`).hidden = !isSelected;
       });
     };
-    tabs.forEach((tab, index) => {
-      tab.addEventListener('click', () => setActiveTab(tab.dataset.payrollRecordTab));
-      tab.addEventListener('keydown', (event) => {
-        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-        event.preventDefault();
-        const nextIndex = event.key === 'Home' ? 0
-          : event.key === 'End' ? tabs.length - 1
-            : (index + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length;
-        tabs[nextIndex].focus();
-        setActiveTab(tabs[nextIndex].dataset.payrollRecordTab);
-      });
-    });
-
+    tabs.forEach((tab) => tab.addEventListener('click', () => setActiveTab(tab.dataset.payrollRecordTab)));
     runSelect.addEventListener('change', renderRun);
     document.querySelector('#payslip-search').addEventListener('input', renderPayslips);
     document.querySelector('[data-clear-payslip-search]').addEventListener('click', () => {
@@ -1911,21 +1703,31 @@
     });
     payslipBody.addEventListener('click', (event) => {
       const button = event.target.closest('[data-open-payslip]');
-      if (!button) return;
-      const run = getSelectedRun();
-      const employee = run.employees.find((item) => item.employeeNo === button.dataset.openPayslip);
-      if (employee) openPayslip(run, employee);
+      if (button) openPayslip(Number(button.dataset.openPayslip));
     });
-    document.querySelectorAll('[data-close-payslip]').forEach((button) => {
-      button.addEventListener('click', () => dialog.close());
-    });
+    document.querySelectorAll('[data-close-payslip]').forEach((button) => button.addEventListener('click', () => dialog.close()));
     dialog.addEventListener('click', (event) => {
       if (event.target === dialog) dialog.close();
     });
-    document.querySelector('[data-print-payslip]').addEventListener('click', () => window.print());
-    document.querySelector('#register-export-button').addEventListener('click', downloadRegister);
+    document.querySelector('[data-download-payslip]').addEventListener('click', async () => {
+      if (!currentPayslipId) return;
+      try {
+        await downloadBlob(`/api/payslips/${currentPayslipId}/pdf`, `payslip-${currentPayslipId}.pdf`);
+      } catch (error) {
+        showToast(error.message);
+      }
+    });
+    document.querySelector('#register-export-button').addEventListener('click', async () => {
+      const run = selectedRun();
+      if (!run) return;
+      try {
+        await downloadBlob(`/api/reports/payroll-register?run_id=${run.id}`, `payroll-register-${run.id}.csv`);
+      } catch (error) {
+        showToast(error.message);
+      }
+    });
 
-    renderRun();
+    loadRuns();
   }
 
   function initializeReportsWorkspace() {
@@ -1934,407 +1736,193 @@
     const pipelineList = document.querySelector('#pipeline-stages');
     if (!reportBody || !auditBody || !pipelineList) return;
 
-    const makeEmployee = (employeeNo, name, hours, rate, grossPay, sss, philhealth, pagibig, tax) => {
-      const deductions = sss + philhealth + pagibig + tax;
-      return {
-        employeeNo,
-        name,
-        hours,
-        rate,
-        grossPay,
-        sss,
-        philhealth,
-        pagibig,
-        tax,
-        deductions,
-        netPay: grossPay - deductions,
-      };
-    };
-    const runs = [
-      {
-        id: 'PR-2026-010',
-        period: 'Nov 1–15, 2026',
-        status: 'Approved',
-        employees: [
-          makeEmployee('PSU-PT-001', 'Alyssa Mendoza', 12, 110, 1320, 59.4, 26.4, 100, 0),
-          makeEmployee('PSU-PT-002', 'Benjamin Cruz', 10, 125, 1250, 56.25, 25, 100, 0),
-          makeEmployee('PSU-PT-003', 'Camille Reyes', 8, 105, 840, 37.8, 16.8, 100, 0),
-        ],
-      },
-      {
-        id: 'PR-2026-008',
-        period: 'Oct 1–15, 2026',
-        status: 'Approved',
-        employees: [
-          makeEmployee('PSU-PT-001', 'Alyssa Mendoza', 6, 110, 660, 29.7, 13.2, 100, 0),
-          makeEmployee('PSU-PT-004', 'Daniel Flores', 5, 115, 575, 25.88, 11.5, 100, 0),
-        ],
-      },
-    ];
-    const moneyFormat = new Intl.NumberFormat('en-PH', {
-      style: 'currency',
-      currency: 'PHP',
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
-    const hoursFormat = new Intl.NumberFormat('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      '"': '&quot;',
-      "'": '&#39;',
-    })[character]);
-    const csvCell = (value) => `"${String(value).replace(/"/g, '""')}"`;
-    const roundMoney = (value) => Math.round((value + Number.EPSILON) * 100) / 100;
-    const getTotals = (employees) => employees.reduce((totals, employee) => ({
-      hours: totals.hours + employee.hours,
-      grossPay: roundMoney(totals.grossPay + employee.grossPay),
-      sss: roundMoney(totals.sss + employee.sss),
-      philhealth: roundMoney(totals.philhealth + employee.philhealth),
-      pagibig: roundMoney(totals.pagibig + employee.pagibig),
-      tax: roundMoney(totals.tax + employee.tax),
-      deductions: roundMoney(totals.deductions + employee.deductions),
-      netPay: roundMoney(totals.netPay + employee.netPay),
-    }), {
-      hours: 0,
-      grossPay: 0,
-      sss: 0,
-      philhealth: 0,
-      pagibig: 0,
-      tax: 0,
-      deductions: 0,
-      netPay: 0,
-    });
-
-    let auditEntries = [
-      { id: 'LOG-006', timestamp: 'Dec 7, 2026 · 9:42 AM', category: 'Reports', actor: 'Maria Clara', action: 'Viewed payroll summary', entity: 'Nov 1–15, 2026', result: 'Completed', details: 'Opened the fictional payroll summary report.' },
-      { id: 'LOG-005', timestamp: 'Nov 15, 2026 · 3:10 PM', category: 'Approval', actor: 'Jose Ramos', action: 'Approved payroll run', entity: 'PR-2026-010', result: 'Approved', details: 'Recorded an approval in the sample review queue.' },
-      { id: 'LOG-004', timestamp: 'Nov 15, 2026 · 2:54 PM', category: 'Payslips', actor: 'Maria Clara', action: 'Generated sample payslip', entity: 'PSU-PT-002', result: 'Preview only', details: 'Viewed an individual fictional pay statement.' },
-      { id: 'LOG-003', timestamp: 'Nov 15, 2026 · 2:48 PM', category: 'Reports', actor: 'Maria Clara', action: 'Exported payroll register', entity: 'PR-2026-010', result: 'Downloaded', details: 'Downloaded a fictional payroll register CSV.' },
-      { id: 'LOG-002', timestamp: 'Nov 15, 2026 · 2:36 PM', category: 'Payroll', actor: 'Maria Clara', action: 'Calculated payroll preview', entity: 'PR-2026-010', result: 'Preview only', details: 'Viewed a local payroll calculation; no run was saved.' },
-      { id: 'LOG-001', timestamp: 'Oct 31, 2026 · 11:16 AM', category: 'Pipeline', actor: 'System demo', action: 'Completed sample pipeline check', entity: 'PR-2026-008', result: 'Completed', details: 'Checked the seeded approved run without saving changes.' },
-    ];
-    let nextAuditNumber = auditEntries.length + 1;
     const reportType = document.querySelector('#report-type-filter');
     const reportPeriod = document.querySelector('#report-period-filter');
     const reportSearch = document.querySelector('#report-search');
     const auditSearch = document.querySelector('#audit-search');
     const auditCategory = document.querySelector('#audit-category-filter');
-    const auditEmpty = document.querySelector('#audit-empty-state');
-    const reportEmpty = document.querySelector('#report-empty-state');
-    const auditTimestampFormat = new Intl.DateTimeFormat('en-PH', {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-    });
-    const getFilteredRuns = () => runs.filter((run) =>
-      run.status === 'Approved' && (reportPeriod.value === 'all' || run.id === reportPeriod.value)
-    );
-    const recordAudit = (category, action, entity, result, details) => {
-      auditEntries.unshift({
-        id: `LOG-${String(nextAuditNumber).padStart(3, '0')}`,
-        timestamp: auditTimestampFormat.format(new Date()),
-        category,
-        actor: category === 'Pipeline' ? 'System demo' : 'Maria Clara',
-        action,
-        entity,
-        result,
-        details,
-      });
-      nextAuditNumber += 1;
-      renderAudit();
-    };
+    const moneyFormat = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' });
+    const hoursFormat = new Intl.NumberFormat('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    })[character]);
+    const csvCell = (value) => `"${String(value).replace(/"/g, '""')}"`;
+    let runs = [];
+    let auditEntries = [];
+    let pipelineRuns = [];
+    let filteredRows = [];
+    let filteredAudit = [];
 
-    const reportDefinitions = {
-      summary: {
-        description: 'Payroll totals by period',
-        headings: ['PAY PERIOD', 'RUN', 'EMPLOYEES', 'HOURS', 'GROSS PAY', 'DEDUCTIONS', 'NET PAY'],
-        getRows: (filteredRuns) => filteredRuns.map((run) => {
-          const totals = getTotals(run.employees);
-          return {
-            values: [run.period, run.id, String(run.employees.length), hoursFormat.format(totals.hours), moneyFormat.format(totals.grossPay), moneyFormat.format(totals.deductions), moneyFormat.format(totals.netPay)],
-            searchText: `${run.period} ${run.id}`,
-          };
-        }),
-        numericStart: 2,
-      },
-      earnings: {
-        description: 'Employee earnings by approved period',
-        headings: ['PAY PERIOD', 'EMPLOYEE ID', 'EMPLOYEE', 'HOURS', 'HOURLY RATE', 'GROSS PAY', 'DEDUCTIONS', 'NET PAY'],
-        getRows: (filteredRuns) => filteredRuns.flatMap((run) => run.employees.map((employee) => ({
-          values: [run.period, employee.employeeNo, employee.name, hoursFormat.format(employee.hours), moneyFormat.format(employee.rate), moneyFormat.format(employee.grossPay), moneyFormat.format(employee.deductions), moneyFormat.format(employee.netPay)],
-          searchText: `${run.period} ${run.id} ${employee.employeeNo} ${employee.name}`,
-        }))),
-        numericStart: 3,
-      },
-      deductions: {
-        description: 'Contribution and tax totals by period',
-        headings: ['PAY PERIOD', 'RUN', 'EMPLOYEES', 'SSS', 'PHILHEALTH', 'PAG-IBIG', 'TAX', 'TOTAL DEDUCTIONS'],
-        getRows: (filteredRuns) => filteredRuns.map((run) => {
-          const totals = getTotals(run.employees);
-          return {
-            values: [run.period, run.id, String(run.employees.length), moneyFormat.format(totals.sss), moneyFormat.format(totals.philhealth), moneyFormat.format(totals.pagibig), moneyFormat.format(totals.tax), moneyFormat.format(totals.deductions)],
-            searchText: `${run.period} ${run.id}`,
-          };
-        }),
-        numericStart: 2,
-      },
+    const reportRows = () => {
+      const approved = runs.filter((run) => reportPeriod.value === 'all' || String(run.id) === reportPeriod.value);
+      if (reportType.value === 'earnings') {
+        return approved.flatMap((run) => run.items.map((item) => ({
+          values: [run.period_name, item.employee_number, item.full_name,
+            hoursFormat.format(Number(item.regular_hours)), hoursFormat.format(Number(item.overtime_hours)),
+            moneyFormat.format(Number(item.hourly_rate)), moneyFormat.format(Number(item.gross_pay)),
+            moneyFormat.format(Number(item.total_deductions)), moneyFormat.format(Number(item.net_pay))],
+        })));
+      }
+      if (reportType.value === 'deductions') {
+        return approved.map((run) => ({
+          values: [run.period_name, run.run_number, String(run.items.length),
+            moneyFormat.format(Number(run.total_deductions))],
+        }));
+      }
+      return approved.map((run) => ({
+        values: [run.period_name, run.run_number, String(run.items.length),
+          moneyFormat.format(Number(run.total_gross)), moneyFormat.format(Number(run.total_deductions)),
+          moneyFormat.format(Number(run.total_net))],
+      }));
     };
-
-    const buildReportOutput = () => {
-      const definition = reportDefinitions[reportType.value];
-      const filteredRuns = getFilteredRuns();
-      const query = reportSearch.value.trim().toLocaleLowerCase();
-      const rows = definition.getRows(filteredRuns).filter((row) =>
-        !query || row.searchText.toLocaleLowerCase().includes(query) ||
-        row.values.some((value) => value.toLocaleLowerCase().includes(query))
-      );
-      return { definition, filteredRuns, rows };
-    };
-
-    const renderReportChart = (filteredRuns) => {
-      const chart = document.querySelector('#payroll-report-chart');
-      const chartRuns = filteredRuns.map((run) => ({ run, totals: getTotals(run.employees) }));
-      const maxGross = Math.max(...chartRuns.map(({ totals }) => totals.grossPay), 1);
-      chart.innerHTML = chartRuns.map(({ run, totals }) => {
-        const grossWidth = Math.max(2, totals.grossPay / maxGross * 100);
-        const netWidth = Math.max(2, totals.netPay / maxGross * 100);
-        return `<div class="report-chart-row">
-          <span class="report-chart-period">${escapeHtml(run.period)}</span>
-          <div class="report-chart-bars" aria-label="Gross ${moneyFormat.format(totals.grossPay)}, net ${moneyFormat.format(totals.netPay)}">
-            <div class="report-chart-track"><span class="report-chart-bar report-chart-gross" style="width:${grossWidth}%"></span></div>
-            <div class="report-chart-track"><span class="report-chart-bar report-chart-net" style="width:${netWidth}%"></span></div>
-          </div>
-          <span class="report-chart-total">${moneyFormat.format(totals.grossPay)}<small>gross · ${moneyFormat.format(totals.netPay)} net</small></span>
-        </div>`;
-      }).join('');
-      chart.hidden = chartRuns.length === 0;
-    };
-
+    const headings = () => reportType.value === 'earnings'
+      ? ['PAY PERIOD', 'EMPLOYEE ID', 'EMPLOYEE', 'REGULAR HOURS', 'OVERTIME HOURS', 'HOURLY RATE', 'GROSS PAY', 'DEDUCTIONS', 'NET PAY']
+      : reportType.value === 'deductions'
+        ? ['PAY PERIOD', 'RUN', 'EMPLOYEES', 'TOTAL DEDUCTIONS']
+        : ['PAY PERIOD', 'RUN', 'EMPLOYEES', 'GROSS PAY', 'DEDUCTIONS', 'NET PAY'];
     const renderReport = () => {
-      const { definition, filteredRuns, rows } = buildReportOutput();
-      const totals = getTotals(filteredRuns.flatMap((run) => run.employees));
-      document.querySelector('#report-period-count').textContent = String(filteredRuns.length);
-      document.querySelector('#report-employee-count').textContent = String(
-        filteredRuns.reduce((count, run) => count + run.employees.length, 0)
-      );
-      document.querySelector('#report-gross-total').textContent = moneyFormat.format(totals.grossPay);
-      document.querySelector('#report-net-total').textContent = moneyFormat.format(totals.netPay);
-      document.querySelector('#report-deduction-note').textContent = `Total sample deductions: ${moneyFormat.format(totals.deductions)}`;
-      document.querySelector('#report-results-description').textContent = definition.description;
-      document.querySelector('#report-row-count').textContent = String(rows.length);
-      document.querySelector('#report-table-head').innerHTML = `<tr>${definition.headings.map((heading) => `<th>${escapeHtml(heading)}</th>`).join('')}</tr>`;
-      reportBody.innerHTML = rows.map((row) => `<tr>${row.values.map((value, index) =>
-        `<td${index >= definition.numericStart ? ' class="report-numeric"' : ''}>${escapeHtml(value)}</td>`
-      ).join('')}</tr>`).join('');
-      reportEmpty.hidden = rows.length > 0;
-      renderReportChart(filteredRuns);
+      const allRows = reportRows();
+      const query = reportSearch.value.trim().toLocaleLowerCase();
+      filteredRows = allRows.filter((row) => row.values.some((value) => value.toLocaleLowerCase().includes(query)));
+      const header = headings();
+      document.querySelector('#report-table-head').innerHTML = `<tr>${header.map((heading) => `<th>${heading}</th>`).join('')}</tr>`;
+      reportBody.innerHTML = filteredRows.map((row) => `<tr>${row.values.map((value) => `<td>${escapeHtml(value)}</td>`).join('')}</tr>`).join('');
+      document.querySelector('#report-empty-state').hidden = filteredRows.length > 0;
+      document.querySelector('#report-row-count').textContent = String(filteredRows.length);
+      document.querySelector('#report-results-description').textContent = reportType.options[reportType.selectedIndex].text;
+      const selectedRuns = runs.filter((run) => reportPeriod.value === 'all' || String(run.id) === reportPeriod.value);
+      document.querySelector('#report-period-count').textContent = String(selectedRuns.length);
+      document.querySelector('#report-employee-count').textContent = String(selectedRuns.reduce((sum, run) => sum + run.items.length, 0));
+      document.querySelector('#report-gross-total').textContent = moneyFormat.format(selectedRuns.reduce((sum, run) => sum + Number(run.total_gross), 0));
+      document.querySelector('#report-net-total').textContent = moneyFormat.format(selectedRuns.reduce((sum, run) => sum + Number(run.total_net), 0));
+      document.querySelector('#report-deduction-note').textContent = `Total deductions: ${moneyFormat.format(selectedRuns.reduce((sum, run) => sum + Number(run.total_deductions), 0))}`;
+      document.querySelector('#payroll-report-chart').innerHTML = selectedRuns.length
+        ? selectedRuns.map((run) => `<p>${escapeHtml(run.period_name)} ? Gross ${moneyFormat.format(Number(run.total_gross))} ? Net ${moneyFormat.format(Number(run.total_net))}</p>`).join('')
+        : '<p>No approved payroll runs are available.</p>';
     };
-
-    const getVisibleAuditEntries = () => {
-      const query = auditSearch.value.trim().toLocaleLowerCase();
-      return auditEntries.filter((entry) => {
-        const categoryMatches = !auditCategory.value || entry.category === auditCategory.value;
-        const queryMatches = !query ||
-          [entry.id, entry.timestamp, entry.category, entry.actor, entry.action, entry.entity, entry.result, entry.details]
-            .some((value) => value.toLocaleLowerCase().includes(query));
-        return categoryMatches && queryMatches;
-      });
+    const categoryFor = (action) => {
+      if (action.includes('approve') || action.includes('reject') || action.includes('reverse')) return 'Approval';
+      if (action.includes('payslip')) return 'Payslips';
+      if (action.includes('csv') || action.includes('pipeline')) return 'Pipeline';
+      if (action.includes('register') || action.includes('report')) return 'Reports';
+      return 'Payroll';
     };
-
     const renderAudit = () => {
-      if (!auditBody) return;
-      const entries = getVisibleAuditEntries();
-      auditBody.innerHTML = entries.map((entry) => `<tr>
-        <td><span class="audit-event-id">${escapeHtml(entry.id)}</span></td>
-        <td>${escapeHtml(entry.timestamp)}</td>
-        <td><span class="audit-category audit-category-${entry.category.toLocaleLowerCase()}">${escapeHtml(entry.category)}</span></td>
-        <td>${escapeHtml(entry.actor)}</td>
-        <td><strong>${escapeHtml(entry.action)}</strong><small>${escapeHtml(entry.details)}</small></td>
-        <td>${escapeHtml(entry.entity)}</td>
-        <td><span class="audit-result">${escapeHtml(entry.result)}</span></td>
+      const query = auditSearch.value.trim().toLocaleLowerCase();
+      const category = auditCategory.value;
+      filteredAudit = auditEntries.filter((entry) => {
+        const entryCategory = categoryFor(entry.action);
+        const values = [entry.action, entry.actor_email, entry.entity_type, entry.details, entry.created_at].join(' ').toLocaleLowerCase();
+        return (!category || entryCategory === category) && (!query || values.includes(query));
+      });
+      auditBody.innerHTML = filteredAudit.map((entry) => `<tr>
+        <td>${entry.id}</td><td>${escapeHtml(entry.created_at)}</td><td>${escapeHtml(categoryFor(entry.action))}</td>
+        <td>${escapeHtml(entry.actor_email || 'System')}</td><td>${escapeHtml(entry.action)}</td>
+        <td>${escapeHtml(`${entry.entity_type || ''} ${entry.entity_id || ''}`)}</td><td>Recorded</td>
       </tr>`).join('');
-      auditEmpty.hidden = entries.length > 0;
-      document.querySelector('#audit-visible-count').textContent = String(entries.length);
+      document.querySelector('#audit-empty-state').hidden = filteredAudit.length > 0;
+      document.querySelector('#audit-visible-count').textContent = String(filteredAudit.length);
       document.querySelector('#audit-total-count').textContent = String(auditEntries.length);
     };
-
-    const downloadCsv = (filename, headings, rows, message) => {
-      const csv = `\uFEFF${[headings, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n')}`;
-      const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-      const download = document.createElement('a');
-      download.href = url;
-      download.download = filename;
-      document.body.append(download);
-      download.click();
-      download.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast(message);
+    const loadPipelineRun = async () => {
+      const runId = document.querySelector('#pipeline-run-select').value;
+      const run = pipelineRuns.find((item) => String(item.id) === runId);
+      if (!run) {
+        pipelineList.innerHTML = '<li>No pipeline stages have been recorded.</li>';
+        document.querySelector('#pipeline-run-id').textContent = '?';
+        document.querySelector('#pipeline-run-type').textContent = '?';
+        document.querySelector('#pipeline-run-status').textContent = '?';
+        document.querySelector('#pipeline-records').textContent = '0';
+        document.querySelector('#pipeline-feedback').textContent = 'No pipeline run is selected.';
+        return;
+      }
+      try {
+        const data = await window.payrollApi.apiFetch(`/api/pipeline/runs/${run.id}`);
+        document.querySelector('#pipeline-run-id').textContent = String(run.id);
+        document.querySelector('#pipeline-run-type').textContent = run.pipeline_type;
+        document.querySelector('#pipeline-run-status').textContent = run.status;
+        document.querySelector('#pipeline-records').textContent = String(run.records_processed);
+        document.querySelector('#pipeline-feedback').textContent = `${run.error_count} row error${run.error_count === 1 ? '' : 's'} recorded.`;
+        document.querySelector('#pipeline-ready-badge').textContent = run.status;
+        pipelineList.innerHTML = data.stages.map((stage) => `<li><strong>${escapeHtml(stage.stage_name)}</strong><span>${escapeHtml(stage.status)} ? ${stage.records_processed} processed ? ${stage.error_count} errors</span></li>`).join('')
+          || '<li>No pipeline stages have been recorded.</li>';
+      } catch (error) {
+        showToast(error.message);
+      }
     };
-
-    document.querySelector('#report-type-filter').addEventListener('change', renderReport);
-    document.querySelector('#report-period-filter').addEventListener('change', renderReport);
-    document.querySelector('#report-search').addEventListener('input', renderReport);
-    document.querySelector('#report-export-button').addEventListener('click', () => {
-      const { definition, filteredRuns, rows } = buildReportOutput();
-      const reportName = reportType.options[reportType.selectedIndex].text;
-      downloadCsv(
-        `payroll-${reportType.value}-${reportPeriod.value.toLocaleLowerCase()}.csv`,
-        definition.headings,
-        rows.map((row) => row.values),
-        'Downloaded the filtered sample payroll report.'
-      );
-      recordAudit('Reports', 'Exported payroll report', reportName, 'Downloaded', `${rows.length} rows from ${filteredRuns.length} sample period(s).`);
+    const downloadCsv = (filename, columns, rows) => {
+      const csv = `\uFEFF${[columns, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n')}`;
+      const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+    const tabs = [...document.querySelectorAll('[data-report-tab]')];
+    const setActiveTab = (name) => {
+      tabs.forEach((tab) => {
+        const active = tab.dataset.reportTab === name;
+        tab.setAttribute('aria-selected', String(active));
+        tab.tabIndex = active ? 0 : -1;
+        document.querySelector(`#${tab.getAttribute('aria-controls')}`).hidden = !active;
+      });
+    };
+    tabs.forEach((tab) => tab.addEventListener('click', () => setActiveTab(tab.dataset.reportTab)));
+    [reportType, reportPeriod, reportSearch].forEach((control) => {
+      control.addEventListener('input', renderReport);
+      control.addEventListener('change', renderReport);
     });
-
-    document.querySelector('#audit-search').addEventListener('input', renderAudit);
-    document.querySelector('#audit-category-filter').addEventListener('change', renderAudit);
-    document.querySelector('[data-clear-audit-filters]').addEventListener('click', () => {
+    [auditSearch, auditCategory].forEach((control) => {
+      control.addEventListener('input', renderAudit);
+      control.addEventListener('change', renderAudit);
+    });
+    document.querySelectorAll('[data-clear-audit-filters]').forEach((button) => button.addEventListener('click', () => {
       auditSearch.value = '';
       auditCategory.value = '';
       renderAudit();
-      auditSearch.focus();
-    });
-    document.querySelector('#audit-export-button').addEventListener('click', () => {
-      const entries = getVisibleAuditEntries();
-      const headings = ['Event ID', 'Timestamp', 'Category', 'Actor', 'Action', 'Entity', 'Result', 'Details'];
-      const rows = entries.map((entry) => [
-        entry.id,
-        entry.timestamp,
-        entry.category,
-        entry.actor,
-        entry.action,
-        entry.entity,
-        entry.result,
-        entry.details,
-      ]);
-      downloadCsv('payroll-audit-log-demo.csv', headings, rows, 'Downloaded the filtered sample audit log.');
-      recordAudit('Reports', 'Exported audit log', 'Filtered audit events', 'Downloaded', `${entries.length} sample event(s) exported.`);
-    });
+    }));
+    document.querySelector('#report-export-button').addEventListener('click', () => downloadCsv('payroll-report.csv', headings(), filteredRows.map((row) => row.values)));
+    document.querySelector('#audit-export-button').addEventListener('click', () => downloadCsv(
+      'payroll-audit-log.csv', ['ID', 'Date', 'Category', 'Actor', 'Action', 'Entity', 'Details'],
+      filteredAudit.map((entry) => [entry.id, entry.created_at, categoryFor(entry.action), entry.actor_email || 'System', entry.action, `${entry.entity_type || ''} ${entry.entity_id || ''}`, entry.details || '']),
+    ));
+    document.querySelector('#pipeline-run-select').addEventListener('change', loadPipelineRun);
 
-    const pipelineRun = runs.find((run) => run.id === 'PR-2026-010');
-    const pipelineTotals = getTotals(pipelineRun.employees);
-    const pipelineStages = [
-      {
-        title: 'Approved payroll source',
-        description: 'Confirm the approved sample run and its employee lines are present.',
-        check: () => pipelineRun.status === 'Approved' && pipelineRun.employees.length === 3 &&
-          pipelineRun.employees.every((employee) => employee.employeeNo && employee.hours > 0),
-      },
-      {
-        title: 'Payroll totals',
-        description: 'Check the prepared sample gross pay, deductions, and net pay totals.',
-        check: () => pipelineTotals.grossPay === 3410 && pipelineTotals.deductions === 521.65 &&
-          pipelineTotals.netPay === 2888.35 && pipelineRun.employees.every((employee) =>
-            roundMoney(employee.grossPay - employee.deductions) === employee.netPay
-          ),
-      },
-      {
-        title: 'Review and approval',
-        description: 'Confirm the run is already marked Approved in this isolated sample.',
-        check: () => pipelineRun.status === 'Approved',
-      },
-      {
-        title: 'Payslip and register preview',
-        description: 'Confirm every employee line can be represented in the sample output.',
-        check: () => pipelineRun.employees.length > 0 &&
-          new Set(pipelineRun.employees.map((employee) => employee.employeeNo)).size === pipelineRun.employees.length,
-      },
-      {
-        title: 'Reports and audit trail',
-        description: 'Confirm period totals are available for the sample reports.',
-        check: () => runs.some((run) => run.id === pipelineRun.id && run.employees.length > 0) &&
-          Number.isFinite(pipelineTotals.grossPay + pipelineTotals.deductions + pipelineTotals.netPay),
-      },
-    ];
-    pipelineStages.forEach((stage) => { stage.status = 'Ready'; });
-
-    const renderPipeline = () => {
-      pipelineList.innerHTML = pipelineStages.map((stage, index) => `<li class="pipeline-stage pipeline-stage-${stage.status.toLocaleLowerCase()}">
-        <span class="pipeline-stage-number" aria-hidden="true">${stage.status === 'Passed' ? '✓' : String(index + 1).padStart(2, '0')}</span>
-        <span class="pipeline-stage-copy"><strong>${escapeHtml(stage.title)}</strong><small>${escapeHtml(stage.description)}</small></span>
-        <span class="pipeline-stage-status">${escapeHtml(stage.status)}</span>
-      </li>`).join('');
-      const statuses = pipelineStages.map((stage) => stage.status);
-      const badge = document.querySelector('#pipeline-ready-badge');
-      badge.textContent = statuses.includes('Running') ? 'Validation running'
-        : statuses.includes('Failed') ? 'Needs attention'
-          : statuses.every((status) => status === 'Passed') ? 'Validation passed' : 'Sample ready';
-      badge.className = `pipeline-ready-badge ${statuses.includes('Failed') ? 'pipeline-badge-failed' : statuses.every((status) => status === 'Passed') ? 'pipeline-badge-passed' : ''}`;
-    };
-
-    const setActiveTab = (name) => {
-      document.querySelectorAll('[data-report-tab]').forEach((tab) => {
-        const isSelected = tab.dataset.reportTab === name;
-        tab.setAttribute('aria-selected', String(isSelected));
-        tab.tabIndex = isSelected ? 0 : -1;
-        document.querySelector(`#${tab.getAttribute('aria-controls')}`).hidden = !isSelected;
-      });
-    };
-    const tabNames = ['reports', 'audit-logs', 'pipeline'];
-    const hashTab = window.location.hash.slice(1);
-    setActiveTab(tabNames.includes(hashTab) ? hashTab : 'reports');
-    document.querySelectorAll('[data-report-tab]').forEach((tab, index, tabs) => {
-      tab.addEventListener('click', () => {
-        const name = tab.dataset.reportTab;
-        setActiveTab(name);
-        window.location.hash = name;
-      });
-      tab.addEventListener('keydown', (event) => {
-        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-        event.preventDefault();
-        const nextIndex = event.key === 'Home' ? 0
-          : event.key === 'End' ? tabs.length - 1
-            : (index + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length;
-        tabs[nextIndex].focus();
-        setActiveTab(tabs[nextIndex].dataset.reportTab);
-        window.location.hash = tabs[nextIndex].dataset.reportTab;
-      });
-    });
-    window.addEventListener('hashchange', () => {
-      const name = window.location.hash.slice(1);
-      if (tabNames.includes(name)) setActiveTab(name);
-    });
-
-    document.querySelector('#pipeline-validate-button').addEventListener('click', async (event) => {
-      const button = event.currentTarget;
-      const feedback = document.querySelector('#pipeline-feedback');
-      button.disabled = true;
-      button.textContent = 'Validating sample…';
-      pipelineStages.forEach((stage) => { stage.status = 'Queued'; });
-      feedback.textContent = 'Checking the approved fixture. No payroll data will be changed.';
-      renderPipeline();
-
-      for (let index = 0; index < pipelineStages.length; index += 1) {
-        const stage = pipelineStages[index];
-        stage.status = 'Running';
-        renderPipeline();
-        await new Promise((resolve) => window.setTimeout(resolve, 220));
-        const passed = stage.check();
-        stage.status = passed ? 'Passed' : 'Failed';
-        renderPipeline();
-        recordAudit('Pipeline', passed ? 'Pipeline stage passed' : 'Pipeline stage failed', `${pipelineRun.id} · ${stage.title}`, passed ? 'Passed' : 'Failed', stage.description);
-        if (!passed) {
-          pipelineStages.slice(index + 1).forEach((nextStage) => { nextStage.status = 'Blocked'; });
-          renderPipeline();
-          feedback.textContent = `Validation stopped at "${stage.title}". Review the sample run data before trying again.`;
-          button.disabled = false;
-          button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/><circle cx="12" cy="12" r="9"/></svg> Validate sample pipeline';
-          showToast('Sample pipeline validation stopped because a check failed.');
-          return;
-        }
+    Promise.all([
+      window.payrollApi.apiFetch('/api/payroll-runs'),
+      window.payrollApi.apiFetch('/api/pipeline/runs'),
+      window.payrollApi.apiFetch('/api/me'),
+    ]).then(async ([runData, pipelineData, me]) => {
+      const approved = runData.payroll_runs.filter((run) => run.status === 'Approved');
+      runs = await Promise.all(approved.map(async (run) => {
+        const detail = await window.payrollApi.apiFetch(`/api/payroll-runs/${run.id}`);
+        return detail.payroll_run;
+      }));
+      reportPeriod.innerHTML = '<option value="all">All periods</option>' + runs.map((run) =>
+        `<option value="${run.id}">${escapeHtml(run.period_name)}</option>`
+      ).join('');
+      pipelineRuns = pipelineData.pipeline_runs;
+      const pipelineSelect = document.querySelector('#pipeline-run-select');
+      pipelineSelect.innerHTML = pipelineRuns.length
+        ? pipelineRuns.map((run) => `<option value="${run.id}">#${run.id} ? ${escapeHtml(run.pipeline_type)}</option>`).join('')
+        : '<option value="">No pipeline runs</option>';
+      if (me.user?.role === 'office_head') {
+        const auditData = await window.payrollApi.apiFetch('/api/reports/audit-logs');
+        auditEntries = auditData.audit_logs;
+        renderAudit();
+      } else {
+        document.querySelector('#audit-logs-tab').hidden = true;
+        document.querySelector('#audit-logs-panel').hidden = true;
       }
-
-      feedback.textContent = 'All five sample checks passed. No records, approvals, or payments were changed.';
-      recordAudit('Pipeline', 'Validated sample pipeline', pipelineRun.id, 'Completed', 'All five local fixture checks passed; no records were saved.');
-      button.disabled = false;
-      button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/><circle cx="12" cy="12" r="9"/></svg> Run validation again';
-      showToast('All five fictional payroll pipeline checks passed.');
+      renderReport();
+      await loadPipelineRun();
+    }).catch((error) => {
+      showToast(error.message);
+      reportBody.innerHTML = '<tr><td>Report data could not be loaded.</td></tr>';
     });
-
-    renderReport();
-    renderAudit();
-    renderPipeline();
   }
 
   function showToast(message) {
@@ -2352,9 +1940,8 @@
     const periodSelect = document.querySelector('#portal-period-select');
     const recordsBody = document.querySelector('#portal-records-body');
     const payslipsBody = document.querySelector('#portal-payslips-body');
-    const correctionDialog = document.querySelector('#portal-correction-dialog');
     const payslipDialog = document.querySelector('#payslip-dialog');
-    if (!periodSelect || !recordsBody || !payslipsBody || !correctionDialog || !payslipDialog) return;
+    if (!periodSelect || !recordsBody || !payslipsBody || !payslipDialog) return;
 
     const moneyFormat = new Intl.NumberFormat('en-PH', {
       style: 'currency',
@@ -2366,49 +1953,6 @@
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     });
-    const employee = {
-      employeeNo: 'PSU-PT-001',
-      name: 'Alyssa Mendoza',
-      email: 'alyssa.mendoza@example.test',
-      department: 'Library Services',
-      position: 'Library Assistant',
-      rate: 110,
-    };
-    const runs = [
-      {
-        id: 'PR-2026-010',
-        period: 'Nov 1–15, 2026',
-        status: 'Approved',
-        hours: 12,
-        grossPay: 1320,
-        sss: 59.4,
-        philhealth: 26.4,
-        pagibig: 100,
-        tax: 0,
-        netPay: 1134.2,
-        timeRecords: [
-          { date: 'Nov 2, 2026', shift: '8:30 AM – 12:30 PM', hours: 4 },
-          { date: 'Nov 6, 2026', shift: '8:30 AM – 12:30 PM', hours: 4 },
-          { date: 'Nov 12, 2026', shift: '8:30 AM – 12:30 PM', hours: 4 },
-        ],
-      },
-      {
-        id: 'PR-2026-008',
-        period: 'Oct 1–15, 2026',
-        status: 'Approved',
-        hours: 6,
-        grossPay: 660,
-        sss: 29.7,
-        philhealth: 13.2,
-        pagibig: 100,
-        tax: 0,
-        netPay: 517.1,
-        timeRecords: [
-          { date: 'Oct 2, 2026', shift: '8:30 AM – 11:30 AM', hours: 3 },
-          { date: 'Oct 9, 2026', shift: '8:30 AM – 11:30 AM', hours: 3 },
-        ],
-      },
-    ];
     const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({
       '&': '&amp;',
       '<': '&lt;',
@@ -2416,7 +1960,15 @@
       '"': '&quot;',
       "'": '&#39;',
     })[character]);
-    const getSelectedRun = () => runs.find((run) => run.id === periodSelect.value);
+    const formatDate = (value) => new Intl.DateTimeFormat('en-PH', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    }).format(new Date(`${value}T00:00:00`));
+    const displayPeriod = (slip) => `${formatDate(slip.start_date)} – ${formatDate(slip.end_date)}`;
+    let timeRecords = [];
+    let payslips = [];
+    let activePayslipId = null;
     const getActiveTab = () => {
       const tab = window.location.hash.slice(1);
       return ['overview', 'time-records', 'payslips', 'profile'].includes(tab) ? tab : 'overview';
@@ -2440,97 +1992,96 @@
       if (updateUrl) window.history.replaceState(null, '', `#${name}`);
     };
 
-    const renderCorrectionRequests = () => {
-      const requestList = document.querySelector('#portal-correction-list');
-      const emptyState = document.querySelector('#portal-correction-empty');
-      emptyState.hidden = correctionRequests.length > 0;
-      requestList.innerHTML = correctionRequests.map((request) => `<article class="portal-request-item">
-        <div><strong>${escapeHtml(request.date)} · ${escapeHtml(request.id)}</strong><p>${escapeHtml(request.reason)}</p></div>
-        <span>${escapeHtml(request.status)}</span>
-      </article>`).join('');
-      document.querySelector('#portal-correction-count').textContent = String(correctionRequests.length);
+    const renderRecords = () => {
+      const selectedSlip = payslips.find((slip) => String(slip.id) === periodSelect.value);
+      const filtered = selectedSlip
+        ? timeRecords.filter((record) => record.work_date >= selectedSlip.start_date
+          && record.work_date <= selectedSlip.end_date)
+        : timeRecords;
+      const totalHours = filtered.reduce((total, record) => (
+        total + Number(record.regular_hours || 0) + Number(record.overtime_hours || 0)
+      ), 0);
+      const rows = filtered.map((record) => {
+        const hours = Number(record.regular_hours || 0) + Number(record.overtime_hours || 0);
+        return `<tr>
+          <td>${escapeHtml(formatDate(record.work_date))}</td>
+          <td>${escapeHtml(record.time_in)}</td>
+          <td>${escapeHtml(record.time_out)}</td>
+          <td>${escapeHtml(record.break_minutes)} min</td>
+          <td class="portal-numeric">${hoursFormat.format(hours)}</td>
+        </tr>`;
+      }).join('');
+      const emptyRow = '<tr><td colspan="5">No time records for this period.</td></tr>';
+      recordsBody.innerHTML = rows || emptyRow;
+      const overviewBody = document.querySelector('#portal-overview-records');
+      overviewBody.innerHTML = filtered.slice(0, 3).map((record) => {
+        const hours = Number(record.regular_hours || 0) + Number(record.overtime_hours || 0);
+        return `<tr><td>${escapeHtml(formatDate(record.work_date))}</td>
+          <td class="portal-numeric">${hoursFormat.format(hours)}</td>
+          <td><span class="portal-record-status">${escapeHtml(record.status)}</span></td></tr>`;
+      }).join('') || '<tr><td colspan="3">No time records for this period.</td></tr>';
+      document.querySelector('#portal-record-count').textContent = String(filtered.length);
+      document.querySelector('#portal-record-count-copy').textContent = String(filtered.length);
+      document.querySelector('#portal-record-count-footer').textContent = String(filtered.length);
+      document.querySelector('#portal-hours-total').textContent = hoursFormat.format(totalHours);
+      document.querySelector('#portal-current-period').textContent = selectedSlip
+        ? displayPeriod(selectedSlip) : 'All recorded time';
+      document.querySelector('#portal-record-period').textContent = selectedSlip
+        ? `Showing ${displayPeriod(selectedSlip)}` : 'All recorded time';
     };
 
-    const renderTimeRecords = (run) => {
-      const rows = run.timeRecords.map((record) => `<tr>
-        <td>${escapeHtml(record.date)}</td>
-        <td>${escapeHtml(record.shift)}</td>
-        <td class="portal-numeric">${hoursFormat.format(record.hours)}</td>
-        <td><span class="portal-record-status">Approved</span></td>
-        <td><button class="portal-text-button" type="button" data-portal-correction-date="${escapeHtml(record.date)}">Request correction</button></td>
-      </tr>`).join('');
-      recordsBody.innerHTML = rows;
-      document.querySelector('#portal-overview-records').innerHTML = run.timeRecords.slice(0, 3).map((record) => `<tr>
-        <td>${escapeHtml(record.date)}</td>
-        <td class="portal-numeric">${hoursFormat.format(record.hours)}</td>
-        <td><span class="portal-record-status">Approved</span></td>
-      </tr>`).join('');
-      document.querySelector('#portal-record-count').textContent = String(run.timeRecords.length);
-      document.querySelector('#portal-record-hours').textContent = `${hoursFormat.format(run.hours)} hours`;
-      document.querySelector('#portal-record-period').textContent = run.period;
-      document.querySelector('#portal-record-count-copy').textContent = String(run.timeRecords.length);
-      document.querySelector('#portal-record-count-footer').textContent = String(run.timeRecords.length);
-      document.querySelector('#portal-payslip-period').textContent = run.period;
+    const renderPayslips = () => {
+      payslipsBody.innerHTML = payslips.map((slip) => `<tr>
+        <td><span class="payroll-person-copy"><strong>${escapeHtml(slip.period_name)}</strong>
+          <small>${escapeHtml(displayPeriod(slip))}</small></span></td>
+        <td class="portal-numeric">${hoursFormat.format(Number(slip.regular_hours) + Number(slip.overtime_hours))}</td>
+        <td class="portal-numeric">${moneyFormat.format(Number(slip.gross_pay))}</td>
+        <td class="portal-numeric portal-pay-emphasis">${moneyFormat.format(Number(slip.net_pay))}</td>
+        <td><span class="portal-record-status">${escapeHtml(slip.status)}</span></td>
+        <td><button class="button button-outline button-small" type="button" data-open-payslip-id="${slip.id}">View statement</button></td>
+      </tr>`).join('') || '<tr><td colspan="6">No approved payslips are available.</td></tr>';
+      document.querySelector('#portal-payslip-count').textContent = String(payslips.length);
+      document.querySelector('#portal-payslip-period').textContent = payslips.length
+        ? 'Approved payroll statements' : 'No approved payroll statements are available.';
     };
 
-    const renderRun = () => {
-      const run = getSelectedRun();
-      if (!run) {
-        showToast('Select one of the available sample pay periods.');
-        return;
+    const renderSelectedPayslip = () => {
+      const slip = payslips.find((item) => String(item.id) === periodSelect.value);
+      document.querySelector('#portal-gross-total').textContent = moneyFormat.format(Number(slip?.gross_pay || 0));
+      document.querySelector('#portal-deductions-total').textContent = moneyFormat.format(Number(slip?.total_deductions || 0));
+      document.querySelector('#portal-net-total').textContent = moneyFormat.format(Number(slip?.net_pay || 0));
+      document.querySelector('#portal-latest-run').textContent = slip?.run_number || '—';
+      document.querySelector('#portal-latest-period').textContent = slip ? displayPeriod(slip) : 'No approved payslip available';
+      document.querySelector('#portal-latest-net').textContent = moneyFormat.format(Number(slip?.net_pay || 0));
+      document.querySelector('[data-open-latest-payslip]').disabled = !slip;
+      renderRecords();
+    };
+
+    const openPayslip = async (itemId) => {
+      try {
+        const result = await apiFetch(`/api/payslips/${itemId}`);
+        const slip = result.payslip;
+        activePayslipId = slip.id;
+        document.querySelector('#payslip-dialog-title').textContent = slip.period_name;
+        document.querySelector('#payslip-period-label').textContent = `${slip.start_date} – ${slip.end_date}`;
+        document.querySelector('#payslip-run-reference').textContent = slip.run_number;
+        document.querySelector('#payslip-employee-name').textContent = slip.full_name;
+        document.querySelector('#payslip-employee-number').textContent = slip.employee_number;
+        document.querySelector('#payslip-hourly-rate').textContent = moneyFormat.format(Number(slip.hourly_rate));
+        document.querySelector('#payslip-hours').textContent = hoursFormat.format(Number(slip.regular_hours));
+        document.querySelector('#payslip-overtime-hours').textContent = hoursFormat.format(Number(slip.overtime_hours));
+        document.querySelector('#payslip-gross').textContent = moneyFormat.format(Number(slip.gross_pay));
+        document.querySelector('#payslip-total-deductions').textContent = moneyFormat.format(Number(slip.total_deductions));
+        document.querySelector('#payslip-net').textContent = moneyFormat.format(Number(slip.net_pay));
+        document.querySelector('#payslip-deduction-lines').innerHTML = result.deductions.map((deduction) => `
+          <div class="payslip-line-item payslip-deduction">
+            <span>${escapeHtml(deduction.name)}</span><strong>${moneyFormat.format(Number(deduction.amount))}</strong>
+          </div>`).join('') || '<div class="payslip-line-item"><span>No deductions</span><strong>₱0.00</strong></div>';
+        payslipDialog.showModal();
+      } catch (error) {
+        showToast(error.message);
       }
-      document.querySelector('#portal-current-period').textContent = run.period;
-      document.querySelector('#portal-hours-total').textContent = hoursFormat.format(run.hours);
-      document.querySelector('#portal-gross-total').textContent = moneyFormat.format(run.grossPay);
-      document.querySelector('#portal-deductions-total').textContent = moneyFormat.format(run.grossPay - run.netPay);
-      document.querySelector('#portal-net-total').textContent = moneyFormat.format(run.netPay);
-      document.querySelector('#portal-latest-run').textContent = run.id;
-      document.querySelector('#portal-latest-period').textContent = run.period;
-      document.querySelector('#portal-latest-net').textContent = moneyFormat.format(run.netPay);
-      document.querySelector('#portal-payslip-count').textContent = '1';
-      document.querySelector('#portal-payslips-body').innerHTML = `<tr>
-        <td><span class="payroll-person-copy"><strong>${escapeHtml(run.period)}</strong><small>${escapeHtml(run.id)}</small></span></td>
-        <td class="portal-numeric">${hoursFormat.format(run.hours)}</td>
-        <td class="portal-numeric">${moneyFormat.format(run.grossPay)}</td>
-        <td class="portal-numeric portal-pay-emphasis">${moneyFormat.format(run.netPay)}</td>
-        <td><span class="portal-record-status">Approved sample</span></td>
-        <td><button class="button button-outline button-small" type="button" data-open-portal-payslip>View statement</button></td>
-      </tr>`;
-      renderTimeRecords(run);
     };
-
-    const openPayslip = () => {
-      const run = getSelectedRun();
-      if (!run) {
-        showToast('Select a sample pay period before opening a statement.');
-        return;
-      }
-      document.querySelector('#payslip-dialog-title').textContent = 'Employee payslip';
-      document.querySelector('#payslip-period-label').textContent = run.period;
-      document.querySelector('#payslip-run-reference').textContent = `${run.id} · Approved sample`;
-      document.querySelector('#payslip-employee-name').textContent = employee.name;
-      document.querySelector('#payslip-employee-number').textContent = employee.employeeNo;
-      document.querySelector('#payslip-hourly-rate').textContent = moneyFormat.format(employee.rate);
-      document.querySelector('#payslip-hours').textContent = hoursFormat.format(run.hours);
-      document.querySelector('#payslip-gross').textContent = moneyFormat.format(run.grossPay);
-      document.querySelector('#payslip-sss').textContent = moneyFormat.format(run.sss);
-      document.querySelector('#payslip-philhealth').textContent = moneyFormat.format(run.philhealth);
-      document.querySelector('#payslip-pagibig').textContent = moneyFormat.format(run.pagibig);
-      document.querySelector('#payslip-tax').textContent = moneyFormat.format(run.tax);
-      document.querySelector('#payslip-total-deductions').textContent = moneyFormat.format(run.grossPay - run.netPay);
-      document.querySelector('#payslip-net').textContent = moneyFormat.format(run.netPay);
-      payslipDialog.showModal();
-    };
-
-    periodSelect.innerHTML = runs.map((run) =>
-      `<option value="${escapeHtml(run.id)}">${escapeHtml(run.period)} · ${escapeHtml(run.id)}</option>`
-    ).join('');
-    periodSelect.value = runs[0].id;
-
-    const correctionRequests = [];
-    const correctionForm = document.querySelector('#portal-correction-form');
-    const correctionReason = document.querySelector('#portal-correction-reason');
-    let nextCorrectionId = 1;
 
     document.querySelectorAll('[data-portal-tab]').forEach((tab) => {
       tab.addEventListener('click', (event) => {
@@ -2550,53 +2101,13 @@
         setActiveTab(contentTabs[nextIndex].dataset.portalTab, true);
       });
     });
-    document.querySelectorAll('[data-portal-goto-tab]').forEach((button) => {
-      button.addEventListener('click', () => setActiveTab(button.dataset.portalGotoTab, true));
-    });
-    periodSelect.addEventListener('change', renderRun);
-    recordsBody.addEventListener('click', (event) => {
-      const button = event.target.closest('[data-portal-correction-date]');
-      if (!button) return;
-      document.querySelector('#portal-correction-date').value = button.dataset.portalCorrectionDate;
-      correctionReason.value = '';
-      correctionReason.setCustomValidity('');
-      correctionDialog.showModal();
-      correctionReason.focus();
-    });
-    correctionForm.addEventListener('submit', (event) => {
-      event.preventDefault();
-      if (!correctionForm.reportValidity()) return;
-      const reason = correctionReason.value.trim();
-      if (reason.length < 10) {
-        correctionReason.setCustomValidity('Please provide at least 10 characters so staff can understand the request.');
-        correctionReason.reportValidity();
-        return;
-      }
-      correctionReason.setCustomValidity('');
-      correctionRequests.unshift({
-        id: `DEMO-${String(nextCorrectionId).padStart(3, '0')}`,
-        date: document.querySelector('#portal-correction-date').value,
-        reason,
-        status: 'Pending · demo only',
-      });
-      nextCorrectionId += 1;
-      renderCorrectionRequests();
-      correctionDialog.close();
-      correctionForm.reset();
-      showToast('Correction request recorded in this demo only; it was not sent to payroll staff.');
-    });
-    correctionReason.addEventListener('input', () => correctionReason.setCustomValidity(''));
-    document.querySelectorAll('[data-close-portal-correction]').forEach((button) => {
-      button.addEventListener('click', () => correctionDialog.close());
-    });
-    correctionDialog.addEventListener('click', (event) => {
-      if (event.target === correctionDialog) correctionDialog.close();
-    });
+    periodSelect.addEventListener('change', renderSelectedPayslip);
     payslipsBody.addEventListener('click', (event) => {
-      if (event.target.closest('[data-open-portal-payslip]')) openPayslip();
+      const button = event.target.closest('[data-open-payslip-id]');
+      if (button) openPayslip(button.dataset.openPayslipId);
     });
-    document.querySelectorAll('[data-open-portal-payslip]').forEach((button) => {
-      button.addEventListener('click', openPayslip);
+    document.querySelector('[data-open-latest-payslip]').addEventListener('click', () => {
+      if (periodSelect.value) openPayslip(periodSelect.value);
     });
     document.querySelectorAll('[data-close-portal-payslip]').forEach((button) => {
       button.addEventListener('click', () => payslipDialog.close());
@@ -2604,13 +2115,42 @@
     payslipDialog.addEventListener('click', (event) => {
       if (event.target === payslipDialog) payslipDialog.close();
     });
-    document.querySelector('[data-print-portal-payslip]').addEventListener('click', () => window.print());
-    document.querySelector('[data-profile-update]').addEventListener('click', () => {
-      showToast('Profile updates are not enabled in this frontend demo. Contact the Payroll Office for changes.');
+    document.querySelector('[data-download-portal-payslip]').addEventListener('click', () => {
+      if (activePayslipId) window.location.assign(`/api/payslips/${activePayslipId}/pdf`);
     });
 
-    renderRun();
-    renderCorrectionRequests();
     setActiveTab(getActiveTab(), false);
+    Promise.all([
+      apiFetch('/api/me'),
+      apiFetch('/api/time-records'),
+      apiFetch('/api/payslips'),
+    ]).then(([account, records, statements]) => {
+      const employee = account.employee;
+      if (employee) {
+        document.querySelector('#portal-employee-name').textContent = employee.full_name;
+        document.querySelector('#portal-employee-number').textContent = employee.employee_number;
+        document.querySelector('#portal-employee-email').textContent = employee.email;
+        document.querySelector('#portal-employee-department').textContent = employee.department;
+        document.querySelector('#portal-employee-position').textContent = employee.position;
+        document.querySelector('#portal-employee-rate').textContent = moneyFormat.format(Number(employee.hourly_rate));
+        document.querySelector('#portal-profile-status').textContent = employee.status;
+        document.querySelector('#portal-profile-avatar').textContent = employee.full_name
+          .split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toLocaleUpperCase();
+      }
+      timeRecords = records.time_records || [];
+      payslips = statements.payslips || [];
+      periodSelect.innerHTML = payslips.map((slip) =>
+        `<option value="${slip.id}">${escapeHtml(slip.period_name)} · ${escapeHtml(displayPeriod(slip))}</option>`
+      ).join('') || '<option value="">No approved payslips available</option>';
+      if (payslips.length) {
+        periodSelect.value = String(payslips[0].id);
+      }
+      renderPayslips();
+      renderSelectedPayslip();
+    }).catch((error) => {
+      showToast(error.message);
+      recordsBody.innerHTML = '<tr><td colspan="5">Unable to load your time records.</td></tr>';
+      payslipsBody.innerHTML = '<tr><td colspan="6">Unable to load your payslips.</td></tr>';
+    });
   }
 })();

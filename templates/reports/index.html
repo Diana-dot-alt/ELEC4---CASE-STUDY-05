@@ -31,7 +31,6 @@
         <a class="nav-link" href="../employees/index.html">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm13 10v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
           <span>Employees</span>
-          <span class="nav-count">6</span>
         </a>
         <a class="nav-link" href="../time_records/index.html">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18m-9 4v3l2 1"/></svg>
@@ -68,14 +67,9 @@
       </nav>
 
       <div class="sidebar-spacer"></div>
-      <div class="sidebar-demo-card">
-        <span class="demo-card-icon" aria-hidden="true">✦</span>
-        <strong>Frontend demo</strong>
-        <p>Reports, audit events, and pipeline checks are fictional and temporary.</p>
-      </div>
-      <a class="nav-link sidebar-logout" href="../login.html" aria-label="Return to demo sign in">
+<a class="nav-link sidebar-logout" href="/" data-logout aria-label="Sign out">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3m9-9h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg>
-        <span>Exit demo</span>
+        <span>Sign out</span>
       </a>
     </aside>
 
@@ -94,24 +88,21 @@
           <div class="dropdown-wrap">
             <button class="icon-button notification-button" type="button" aria-label="Notifications" aria-expanded="false" aria-controls="notification-menu" data-dropdown-toggle="notification-menu">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4"/></svg>
-              <span class="notification-dot"></span>
             </button>
             <div class="dropdown-menu notification-menu" id="notification-menu" hidden>
-              <strong>Notifications</strong><p><span class="dropdown-unread"></span> Sample payroll reports are ready to view.</p>
-              <p class="dropdown-muted">You’re all caught up in this demo.</p>
+              <strong>Notifications</strong><p class="dropdown-muted">No new notifications.</p>
             </div>
           </div>
           <div class="profile-divider"></div>
           <div class="dropdown-wrap">
             <button class="profile-button" type="button" aria-expanded="false" aria-controls="profile-menu" data-dropdown-toggle="profile-menu">
-              <span class="avatar" aria-hidden="true">MC</span>
-              <span class="profile-copy"><strong>Maria Clara</strong><small>Payroll Clerk</small></span>
+              <span class="avatar" aria-hidden="true">U</span>
+              <span class="profile-copy"><strong>Account</strong><small>Staff</small></span>
               <svg class="chevron-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
             </button>
             <div class="dropdown-menu profile-menu" id="profile-menu" hidden>
-              <strong>Demo account</strong>
-              <a href="#" data-demo-nav="Profile settings">Profile settings</a>
-              <a href="../login.html">Exit demo</a>
+              <strong>Account</strong>
+              <a href="/" data-logout>Sign out</a>
             </div>
           </div>
         </div>
@@ -122,16 +113,9 @@
           <div>
             <span class="eyebrow">WORKSPACE / INSIGHTS</span>
             <h1>Reports &amp; audit</h1>
-            <p>Explore fictional payroll summaries, sample activity logs, and a processing-pipeline check.</p>
+            <p>Review approved payroll summaries, audit events, and time-record imports.</p>
           </div>
-          <span class="reports-demo-tag"><span></span> Sample workspace</span>
         </section>
-
-        <div class="demo-banner reports-demo-banner" role="note">
-          <span class="demo-banner-icon" aria-hidden="true">i</span>
-          <p><strong>Frontend-only sample.</strong> These independent fixtures do not read or change records on other pages. Exports contain fictional data; pipeline checks do not calculate, approve, or pay payroll.</p>
-          <button class="banner-dismiss" type="button" aria-label="Dismiss demo notice" data-dismiss-banner>×</button>
-        </div>
 
         <section class="panel reports-workspace" aria-label="Reports, audit logs, and pipeline">
           <div class="reports-tabs" role="tablist" aria-label="Reports workspace">
@@ -145,7 +129,7 @@
               <div>
                 <span class="eyebrow">PAYROLL INSIGHTS</span>
                 <h2>Payroll reports</h2>
-                <p>Filter and export a sample summary, employee earnings, or deduction breakdown.</p>
+                <p>Filter and export reports from approved payroll runs.</p>
               </div>
               <button class="button button-outline button-small" id="report-export-button" type="button">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg>
@@ -162,9 +146,7 @@
               </label>
               <label for="report-period-filter">Pay period
                 <select id="report-period-filter">
-                  <option value="all">All sample periods</option>
-                  <option value="PR-2026-010">Nov 1–15, 2026</option>
-                  <option value="PR-2026-008">Oct 1–15, 2026</option>
+                  <option value="all">All periods</option>
                 </select>
               </label>
               <label class="reports-search" for="report-search">Search
@@ -192,16 +174,16 @@
             </section>
             <div class="report-visual-grid">
               <section class="report-chart-panel" aria-labelledby="payroll-trend-title">
-                <div class="report-subheading"><div><h3 id="payroll-trend-title">Gross and net payroll</h3><p>Compared across the selected sample periods</p></div>
+                <div class="report-subheading"><div><h3 id="payroll-trend-title">Gross and net payroll</h3><p>Approved payroll totals</p></div>
                   <div class="report-chart-legend"><span class="legend-gross"></span> Gross <span class="legend-net"></span> Net</div>
                 </div>
                 <div class="report-chart" id="payroll-report-chart" role="img" aria-label="Gross and net payroll comparison"></div>
               </section>
               <aside class="report-insight-card">
                 <span class="report-insight-icon" aria-hidden="true">i</span>
-                <strong>Illustrative figures</strong>
-                <p>These totals come from the report page’s own seeded data. They are not statutory payroll calculations or a record of actual payments.</p>
-                <span id="report-deduction-note">Total sample deductions: ₱0.00</span>
+                <strong>Approved payroll totals</strong>
+                <p>Totals are read from saved payroll runs marked Approved.</p>
+                <span id="report-deduction-note">Total deductions: ₱0.00</span>
               </aside>
             </div>
             <section class="report-results" aria-labelledby="report-results-title">
@@ -225,16 +207,15 @@
           <section class="reports-tab-panel" id="audit-logs-panel" role="tabpanel" aria-labelledby="audit-logs-tab" hidden>
             <div class="reports-panel-heading">
               <div>
-                <span class="eyebrow">DEMO ACTIVITY HISTORY</span>
+                <span class="eyebrow">ACTIVITY HISTORY</span>
                 <h2>Audit logs</h2>
-                <p>Review sample payroll events and actions performed in this workspace page.</p>
+                <p>Review recorded system actions.</p>
               </div>
               <button class="button button-outline button-small" id="audit-export-button" type="button">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg>
                 Export log CSV
               </button>
             </div>
-            <div class="audit-demo-note" role="note"><strong>Temporary demo log.</strong> Seeded entries are fictional; new report exports and pipeline checks appear only until this page reloads.</div>
             <div class="audit-toolbar">
               <label class="audit-search" for="audit-search">Search audit events
                 <input id="audit-search" type="search" placeholder="Search action, actor, or run ID" autocomplete="off">
@@ -258,7 +239,7 @@
               </table>
               <div class="audit-empty-state" id="audit-empty-state" hidden><strong>No matching audit events</strong><p>Try changing the search or category filter.</p></div>
             </div>
-            <div class="audit-footer"><span>Showing <strong id="audit-visible-count">0</strong> of <strong id="audit-total-count">0</strong> events</span><span>No authentication or persistent audit storage</span></div>
+            <div class="audit-footer"><span>Showing <strong id="audit-visible-count">0</strong> of <strong id="audit-total-count">0</strong> events</span></div>
           </section>
 
           <section class="reports-tab-panel" id="pipeline-panel" role="tabpanel" aria-labelledby="pipeline-tab" hidden>
@@ -266,31 +247,28 @@
               <div>
                 <span class="eyebrow">WORKFLOW MONITOR</span>
                 <h2>Payroll processing pipeline</h2>
-                <p>Check that each demo stage is ready for the selected approved sample run.</p>
+                <p>Inspect stages recorded during time-record imports.</p>
               </div>
-              <span class="pipeline-ready-badge" id="pipeline-ready-badge">Sample ready</span>
+              <span class="pipeline-ready-badge" id="pipeline-ready-badge">No runs</span>
             </div>
             <div class="pipeline-run-summary">
-              <span><small>Sample run</small><strong>PR-2026-010</strong></span>
-              <span><small>Pay period</small><strong>Nov 1–15, 2026</strong></span>
-              <span><small>Approval state</small><strong class="register-approved-status">Approved</strong></span>
-              <span><small>Employee lines</small><strong>3</strong></span>
+              <span><small>Pipeline run</small><strong id="pipeline-run-id">—</strong></span>
+              <span><small>Type</small><strong id="pipeline-run-type">—</strong></span>
+              <span><small>Status</small><strong id="pipeline-run-status">—</strong></span>
+              <span><small>Records processed</small><strong id="pipeline-records">0</strong></span>
             </div>
-            <div class="pipeline-disclaimer" role="note">This check reads only a local fixture. It does not import time records, alter approvals, generate saved payslips, or issue payment.</div>
+            <label class="reports-search" for="pipeline-run-select">Pipeline run
+              <select id="pipeline-run-select"></select>
+            </label>
             <ol class="pipeline-stages" id="pipeline-stages" aria-label="Payroll processing stages"></ol>
             <div class="pipeline-actions">
-              <p id="pipeline-feedback" role="status">Ready to validate the fictional run’s sample data and totals.</p>
-              <button class="button button-primary" id="pipeline-validate-button" type="button">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/><circle cx="12" cy="12" r="9"/></svg>
-                Validate sample pipeline
-              </button>
+              <p id="pipeline-feedback" role="status">Select a pipeline run to inspect its stages.</p>
             </div>
           </section>
         </section>
 
         <footer class="dashboard-footer">
-          <span>PSU Part-Time Staff Payroll · ELEC4 frontend demo</span>
-          <span>Fictional data · No persistent audit records</span>
+          <span>PSU Part-Time Payroll</span>
         </footer>
       </div>
     </main>

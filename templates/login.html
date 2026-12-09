@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#10233f">
-  <title>Sign in | PSU Part-Time Payroll</title>
+  <title>{% if admin_login %}Employee Management Sign in{% else %}Sign in{% endif %} | PSU Part-Time Payroll</title>
   <link rel="stylesheet" href="../static/css/style.css">
   <script src="../static/js/main.js" defer></script>
 </head>
@@ -23,12 +23,12 @@
       <div class="brand-message">
         <span class="eyebrow eyebrow-light">ELEC4 · PYTHON CASE STUDY</span>
         <h1>Payroll work,<br>made clearer.</h1>
-        <p>A demonstration interface for organizing part-time staff records and payroll review.</p>
+        <p>Manage employee records, time entries, and payroll review.</p>
       </div>
 
       <div class="login-panel-footer">
         <span class="status-dot" aria-hidden="true"></span>
-        Frontend demonstration
+        Secure payroll workspace
       </div>
     </section>
 
@@ -44,25 +44,24 @@
 
         <div class="login-heading">
           <span class="eyebrow">WELCOME</span>
-          <h2>Sign in to your workspace</h2>
-          <p>Enter any username and password to preview the dashboard.</p>
+          <h2>{% if admin_login %}Employee management sign in{% else %}Sign in to your workspace{% endif %}</h2>
+          <p>Use your registered email address and password.</p>
         </div>
 
-        <div class="demo-notice" role="note">
+        <div class="login-security-note" role="note">
           <span class="notice-icon" aria-hidden="true">i</span>
-          <p><strong>Demo only.</strong> This page does not authenticate users or save credentials.</p>
+          <p><strong>Secure sign in.</strong> Your account credentials are verified by the payroll system.</p>
         </div>
 
-        <form id="login-form" class="login-form">
-          <label for="username">Username or email</label>
+        <form id="login-form" class="login-form" data-admin-login="{{ 'true' if admin_login else 'false' }}">
+          <label for="email">Email address</label>
           <div class="input-with-icon">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z"/></svg>
-            <input id="username" name="username" type="text" placeholder="e.g. payroll.clerk@psu.edu" autocomplete="username" required>
+            <input id="email" name="email" type="email" placeholder="name@example.com" autocomplete="username" required>
           </div>
 
           <div class="label-row">
             <label for="password">Password</label>
-            <a class="text-link" href="#" data-demo-nav="Password recovery">Forgot password?</a>
           </div>
           <div class="input-with-icon password-input">
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></svg>
@@ -78,13 +77,19 @@
           </label>
 
           <button class="button button-primary login-submit" type="submit">
-            Continue to dashboard
+            {% if admin_login %}Continue to employee management{% else %}Sign in{% endif %}
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
           </button>
         </form>
 
-        <p class="login-help">For this frontend preview, any non-empty username and password will continue.</p>
-        <p class="portal-entry-link">Employee view? <a class="text-link" href="portal/index.html">Open the employee portal demo</a></p>
+        <p class="form-error" id="login-error" role="alert" hidden></p>
+        <p class="login-help">Your administrator provides your account email and initial password.</p>
+        {% if admin_login %}
+        <p class="portal-entry-link"><a class="text-link" href="/">Return to main sign in</a></p>
+        {% else %}
+        <p class="portal-entry-link">Employee view? <a class="text-link" href="portal/index.html">Open the employee portal</a></p>
+        <p class="portal-entry-link">Administrator? <a class="text-link" href="/admin">Sign in to employee management</a></p>
+        {% endif %}
         <footer class="login-copyright">Pangasinan State University · ELEC4 Python</footer>
       </div>
     </section>

@@ -31,7 +31,6 @@
         <a class="nav-link" href="../employees/index.html">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm13 10v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
           <span>Employees</span>
-          <span class="nav-count">6</span>
         </a>
         <a class="nav-link" href="../time_records/index.html">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18m-9 4v3l2 1"/></svg>
@@ -68,14 +67,9 @@
       </nav>
 
       <div class="sidebar-spacer"></div>
-      <div class="sidebar-demo-card">
-        <span class="demo-card-icon" aria-hidden="true">✦</span>
-        <strong>Frontend demo</strong>
-        <p>Sample data only. No payroll is processed.</p>
-      </div>
-      <a class="nav-link sidebar-logout" href="../login.html" aria-label="Return to demo sign in">
+<a class="nav-link sidebar-logout" href="/" data-logout aria-label="Sign out">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3m9-9h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg>
-        <span>Exit demo</span>
+        <span>Sign out</span>
       </a>
     </aside>
 
@@ -94,24 +88,21 @@
           <div class="dropdown-wrap">
             <button class="icon-button notification-button" type="button" aria-label="Notifications" aria-expanded="false" aria-controls="notification-menu" data-dropdown-toggle="notification-menu">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4"/></svg>
-              <span class="notification-dot"></span>
             </button>
             <div class="dropdown-menu notification-menu" id="notification-menu" hidden>
-              <strong>Notifications</strong><p><span class="dropdown-unread"></span> One payroll run is waiting for review.</p>
-              <p class="dropdown-muted">You’re all caught up in this demo.</p>
+              <strong>Notifications</strong><p class="dropdown-muted">No new notifications.</p>
             </div>
           </div>
           <div class="profile-divider"></div>
           <div class="dropdown-wrap">
             <button class="profile-button" type="button" aria-expanded="false" aria-controls="profile-menu" data-dropdown-toggle="profile-menu">
-              <span class="avatar" aria-hidden="true">MC</span>
-              <span class="profile-copy"><strong>Maria Clara</strong><small>Payroll Clerk</small></span>
+              <span class="avatar" aria-hidden="true">U</span>
+              <span class="profile-copy"><strong>Account</strong><small>Staff</small></span>
               <svg class="chevron-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
             </button>
             <div class="dropdown-menu profile-menu" id="profile-menu" hidden>
-              <strong>Demo account</strong>
-              <a href="#" data-demo-nav="Profile settings">Profile settings</a>
-              <a href="../login.html">Exit demo</a>
+              <strong>Account</strong>
+              <a href="/" data-logout>Sign out</a>
             </div>
           </div>
         </div>
@@ -122,7 +113,7 @@
           <div>
             <span class="eyebrow">MANAGE / PAYROLL RULES</span>
             <h1>Payroll rate configuration</h1>
-            <p>Manage illustrative, effective-dated rate sets for the payroll demo.</p>
+            <p>Configure and review effective-dated payroll rules.</p>
           </div>
           <button class="button button-primary add-employee-button" type="button" data-open-rate-dialog>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-7-7h14"/></svg>
@@ -132,29 +123,28 @@
 
         <div class="rate-warning" role="note">
           <span class="rate-warning-icon" aria-hidden="true">!</span>
-          <p><strong>Fictional demo values only.</strong> These example rates are not statutory guidance and must not be used for real payroll. Verify and approve applicable rules with the office before any real use.</p>
-          <button class="banner-dismiss" type="button" aria-label="Dismiss demo notice" data-dismiss-banner>×</button>
+          <p><strong>Payroll is unavailable until rules are verified.</strong> Enter rates authorized by your organization. An Office Head must verify each rate set before it can be used.</p>
+          <button class="banner-dismiss" type="button" aria-label="Dismiss notice" data-dismiss-notice>×</button>
         </div>
 
         <section class="rate-metrics-grid" aria-label="Rate set overview">
           <article class="rate-metric-card">
             <span class="rate-metric-icon rate-metric-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h16"/><circle cx="8" cy="5" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="19" r="2"/></svg></span>
-            <span><small>Total rate sets</small><strong id="rate-set-total">3</strong></span>
+            <span><small>Total rate sets</small><strong id="rate-set-total">0</strong></span>
           </article>
           <article class="rate-metric-card">
             <span class="rate-metric-icon rate-metric-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></span>
-            <span><small>Currently active</small><strong id="rate-set-active">1</strong></span>
+            <span><small>Currently active</small><strong id="rate-set-active">0</strong></span>
           </article>
           <article class="rate-metric-card">
             <span class="rate-metric-icon rate-metric-violet"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg></span>
-            <span><small>Next effective date</small><strong class="metric-date" id="rate-next-date">Jan 1, 2027</strong></span>
+            <span><small>Next effective date</small><strong class="metric-date" id="rate-next-date">Not scheduled</strong></span>
           </article>
         </section>
 
         <section class="panel rate-sets-panel" aria-labelledby="rate-sets-title">
           <div class="rate-section-heading">
             <div><h2 id="rate-sets-title">Rate sets</h2><p>Versions are retained for review; dates may not overlap.</p></div>
-            <span class="demo-only-tag"><span></span> Demo configuration</span>
           </div>
           <div class="rate-table-wrap">
             <table class="rate-set-table">
@@ -163,29 +153,27 @@
             </table>
             <div class="rate-empty-state" id="rate-empty-state" hidden>
               <strong>No rate sets yet</strong>
-              <p>Create a demo configuration to get started.</p>
+              <p>Create a rate set using rules approved by your organization.</p>
             </div>
           </div>
-          <div class="rate-table-footer"><span id="rate-set-count-label">3 rate sets</span><span>Changes are temporary in this frontend demo</span></div>
+          <div class="rate-table-footer"><span id="rate-set-count-label">0 rate sets</span></div>
         </section>
 
         <section class="panel rate-details-panel" aria-labelledby="rate-details-title">
           <div class="rate-details-header">
             <div>
               <span class="eyebrow">SELECTED CONFIGURATION</span>
-              <h2 id="rate-details-title">Illustrative rate details</h2>
-              <p id="rate-details-subtitle">Select a rate set above to inspect its demo rules.</p>
+              <h2 id="rate-details-title">Rate details</h2>
+              <p id="rate-details-subtitle">Select a rate set to view its configured rules.</p>
             </div>
             <span class="status-badge rate-detail-status" id="rate-detail-status"><span></span>Active</span>
           </div>
           <div class="rate-rule-grid" id="rate-rule-grid"></div>
           <div class="overtime-detail" id="overtime-detail"></div>
-          <p class="rate-detail-disclaimer">Displayed rates and rules are fictional examples for interface demonstration only; this screen does not calculate payroll.</p>
         </section>
 
         <footer class="dashboard-footer">
-          <span>PSU Part-Time Staff Payroll · ELEC4 frontend demo</span>
-          <span>Fictional data · No real payroll processing</span>
+          <span>PSU Part-Time Payroll</span>
         </footer>
       </div>
     </main>
@@ -194,13 +182,13 @@
   <dialog class="employee-dialog rate-dialog" id="rate-dialog" aria-labelledby="rate-dialog-title">
     <form class="employee-dialog-form" id="rate-form">
       <div class="dialog-heading">
-        <div><span class="eyebrow">EFFECTIVE-DATED SETTINGS</span><h2 id="rate-dialog-title">Create rate set</h2><p>Enter fictional demo values. This will not affect payroll calculations.</p></div>
+        <div><span class="eyebrow">EFFECTIVE-DATED SETTINGS</span><h2 id="rate-dialog-title">Create rate set</h2><p>Enter only organization-approved values. The set remains unavailable until verified.</p></div>
         <button class="icon-button dialog-close" type="button" aria-label="Close dialog" data-close-rate-dialog>×</button>
       </div>
       <input type="hidden" id="rate-record-id">
       <div class="employee-form-grid rate-form-top">
         <label class="form-field form-field-wide" for="rate-set-name">Rate set name
-          <input id="rate-set-name" name="rate-set-name" type="text" maxlength="80" placeholder="e.g. 2027 Demo Rates" required>
+          <input id="rate-set-name" name="rate-set-name" type="text" maxlength="80" required>
         </label>
         <label class="form-field" for="rate-effective-from">Effective from
           <input id="rate-effective-from" name="rate-effective-from" type="date" required>
@@ -208,56 +196,17 @@
         <label class="form-field" for="rate-effective-to">Effective to <span class="optional-label">Optional</span>
           <input id="rate-effective-to" name="rate-effective-to" type="date">
         </label>
-        <label class="form-field form-field-wide" for="rate-set-status">Status
-          <select id="rate-set-status" name="rate-set-status" required>
-            <option>Draft</option><option>Scheduled</option><option>Active</option><option>Archived</option>
-          </select>
-        </label>
       </div>
       <fieldset class="rate-form-rules">
-        <legend>Illustrative deduction rules</legend>
-        <p>All values below are fictional. Use the rule type, value, threshold, and optional cap fields to demonstrate configuration.</p>
-        <div class="rate-rule-form-grid">
-          <div class="rate-rule-form-card" data-rule-form="sss">
-            <strong>SSS contribution</strong>
-            <div class="rate-rule-fields">
-              <label for="sss-method">Method<select id="sss-method"><option value="percent">Percentage</option><option value="fixed">Fixed PHP amount</option></select></label>
-              <label for="sss-value">Value<input id="sss-value" type="number" min="0" max="100000" step="0.01" required></label>
-              <label for="sss-threshold">Threshold (PHP)<input id="sss-threshold" type="number" min="0" step="0.01" required></label>
-              <label for="sss-cap">Cap (PHP)<input id="sss-cap" type="number" min="0" step="0.01" placeholder="No cap"></label>
-            </div>
-          </div>
-          <div class="rate-rule-form-card" data-rule-form="philhealth">
-            <strong>PhilHealth contribution</strong>
-            <div class="rate-rule-fields">
-              <label for="philhealth-method">Method<select id="philhealth-method"><option value="percent">Percentage</option><option value="fixed">Fixed PHP amount</option></select></label>
-              <label for="philhealth-value">Value<input id="philhealth-value" type="number" min="0" max="100000" step="0.01" required></label>
-              <label for="philhealth-threshold">Threshold (PHP)<input id="philhealth-threshold" type="number" min="0" step="0.01" required></label>
-              <label for="philhealth-cap">Cap (PHP)<input id="philhealth-cap" type="number" min="0" step="0.01" placeholder="No cap"></label>
-            </div>
-          </div>
-          <div class="rate-rule-form-card" data-rule-form="pagibig">
-            <strong>Pag-IBIG contribution</strong>
-            <div class="rate-rule-fields">
-              <label for="pagibig-method">Method<select id="pagibig-method"><option value="percent">Percentage</option><option value="fixed">Fixed PHP amount</option></select></label>
-              <label for="pagibig-value">Value<input id="pagibig-value" type="number" min="0" max="100000" step="0.01" required></label>
-              <label for="pagibig-threshold">Threshold (PHP)<input id="pagibig-threshold" type="number" min="0" step="0.01" required></label>
-              <label for="pagibig-cap">Cap (PHP)<input id="pagibig-cap" type="number" min="0" step="0.01" placeholder="No cap"></label>
-            </div>
-          </div>
-          <div class="rate-rule-form-card" data-rule-form="tax">
-            <strong>Withholding tax</strong>
-            <div class="rate-rule-fields">
-              <label for="tax-method">Method<select id="tax-method"><option value="percent">Percentage</option><option value="fixed">Fixed PHP amount</option></select></label>
-              <label for="tax-value">Value<input id="tax-value" type="number" min="0" max="100000" step="0.01" required></label>
-              <label for="tax-threshold">Threshold (PHP)<input id="tax-threshold" type="number" min="0" step="0.01" required></label>
-              <label for="tax-cap">Cap (PHP)<input id="tax-cap" type="number" min="0" step="0.01" placeholder="No cap"></label>
-            </div>
-          </div>
-        </div>
+        <legend>Deduction rules</legend>
+        <div class="rate-rule-form-grid" id="deduction-rule-form-rows"></div>
+        <button class="button button-outline button-small" type="button" data-add-deduction-rule>Add deduction rule</button>
       </fieldset>
-      <label class="form-field overtime-multiplier-field" for="rate-overtime-multiplier">Illustrative overtime multiplier
-        <div class="multiplier-input"><input id="rate-overtime-multiplier" type="number" min="0.01" max="5" step="0.01" required><span>× hourly rate</span></div>
+      <label class="form-field" for="rate-overtime-multiplier">Overtime multiplier
+        <div class="multiplier-input"><input id="rate-overtime-multiplier" type="number" min="0.01" step="0.01" required><span>× hourly rate</span></div>
+      </label>
+      <label class="form-field overtime-multiplier-field" for="rate-overtime-threshold">Overtime threshold (hours)
+        <input id="rate-overtime-threshold" type="number" min="0" step="0.01" required>
       </label>
       <p class="form-error" id="rate-form-error" role="alert" hidden></p>
       <div class="dialog-actions">

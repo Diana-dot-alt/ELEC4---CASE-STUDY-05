@@ -1,0 +1,8 @@
+PSU Part-Time Staff Payroll System - automated test suite
+
+Run with:
+python -m unittest discover -s tests -v
+
+The test suite uses isolated temporary SQLite databases and creates only the
+accounts and records needed by each test. Application startup does not create
+accounts, employees, payroll periods, time entries, or payroll runs.
