@@ -2018,3 +2018,119 @@ body textarea:not([disabled]):not([hidden]) {
   .welcome-header-note { max-width: 118px; font-size: 8px; text-align: right; }
   .login-welcome-footer { align-items: flex-start; flex-direction: column; gap: 6px; }
 }
+
+/* Improve readability across staff and employee screens. */
+.login-form-panel .login-heading p,
+.login-form-panel .login-help,
+.login-form-panel .login-copyright {
+  color: #4f5d52;
+}
+
+.login-form-panel .login-help,
+.login-form-panel .login-copyright {
+  font-size: 12px;
+}
+
+.sidebar-section-label { color: #b8c8bc; font-size: 11px; }
+.sidebar .nav-link { font-size: 13px; }
+.page-heading .eyebrow { color: #405d48; font-size: 11px; }
+.page-heading p { color: #4f5d52; font-size: 14px; }
+.panel-heading p, .section-title-row p,
+.employee-list-heading p, .rate-section-heading p,
+.time-section-heading p, .payroll-panel-heading p,
+.review-queue-heading p, .payroll-records-heading p,
+.portal-panel-heading p {
+  color: #566358;
+  font-size: 12px;
+}
+
+.stat-label, .employee-stat-card small, .rate-metric-card small,
+.time-summary-card small, .review-summary-card small {
+  color: #4f5d52;
+  font-size: 12px;
+}
+
+.stat-caption { color: #566358; font-size: 11px; }
+.dashboard-page .button { font-size: 12px; }
+.select-button { color: #48564b; font-size: 11px; }
+
+.activity-table th, .employee-table th, .time-record-table th,
+.rate-set-table th, .review-table th, .payslip-list-table th,
+.payroll-register-table th, .report-table th, .audit-table th,
+.csv-preview-table th, .review-detail-table th,
+.portal-overview-table th, .portal-records-table th {
+  color: #48564b;
+  font-size: 11px;
+}
+
+.activity-table td, .employee-table td, .time-record-table td,
+.rate-set-table td, .review-table td, .payslip-list-table td,
+.payroll-register-table td, .report-table td, .audit-table td,
+.csv-preview-table td, .review-detail-table td,
+.portal-overview-table td, .portal-records-table td {
+  color: #3f4b42;
+  font-size: 12px;
+}
+
+.activity-name strong, .employee-person-copy strong, .time-person-copy strong,
+.rate-set-name-cell strong, .review-detail-person strong, .audit-table td strong {
+  color: #293a30;
+  font-size: 12px;
+}
+
+.activity-name small, .employee-person-copy small, .time-person-copy small,
+.employee-role, .audit-table td small, .review-detail-person small {
+  color: #4f5d52;
+  font-size: 11px;
+}
+
+.status-badge, .employee-status, .rate-set-status, .review-status,
+.time-record-status, .preview-result, .portal-record-status,
+.audit-category, .audit-result, .pipeline-stage-status {
+  font-size: 11px;
+}
+
+.employee-table-footer, .time-record-footer, .review-table-footer,
+.rate-table-footer, .payroll-records-footer, .audit-footer,
+.portal-card-footer, .portal-table-footer, .dashboard-footer {
+  color: #4f5d52;
+  font-size: 11px;
+}
+
+.dashboard-page p,
+.dashboard-page small,
+.dashboard-page span,
+.dashboard-page label,
+.dashboard-page th,
+.dashboard-page td,
+.dashboard-page dt,
+.dashboard-page dd,
+.dashboard-page a,
+.dashboard-page select,
+.dashboard-page textarea,
+.dashboard-page button:not(.icon-button):not(.banner-dismiss):not(.password-toggle) {
+  font-size: 12px;
+}
+
+.dashboard-page .page-heading p { font-size: 14px; }
+.dashboard-page .page-heading .eyebrow { font-size: 12px; }
+.dashboard-page h2 { font-size: 16px; }
+.dashboard-page h3 { font-size: 14px; }
+.dashboard-page .sidebar .nav-link { font-size: 13px; }
+.dashboard-page [class*="-badge"],
+.dashboard-page [class*="-caption"],
+.dashboard-page [class*="-footer"],
+.dashboard-page [class*="-note"],
+.dashboard-page [class*="-pill"],
+.dashboard-page [class*="-status"] {
+  font-size: 12px;
+}
+
+.dashboard-page .quick-action-card strong,
+.dashboard-page .payroll-method-grid strong,
+.dashboard-page .portal-request-item strong,
+.dashboard-page .portal-profile-identity strong,
+.dashboard-page .rate-rule-form-card > strong,
+.dashboard-page .payroll-person-copy strong {
+  font-size: 12px;
+}
