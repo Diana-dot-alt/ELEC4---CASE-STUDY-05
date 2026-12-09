@@ -57,6 +57,28 @@
   const loginForm = document.querySelector('#login-form');
   const password = document.querySelector('#password');
   const passwordToggle = document.querySelector('[data-password-toggle]');
+  const loginWelcome = document.querySelector('#login-welcome');
+  const loginPanel = document.querySelector('#login-panel');
+  const showLoginButton = document.querySelector('[data-show-login]');
+  const backToWelcomeButton = document.querySelector('[data-login-back]');
+
+  if (loginWelcome && loginPanel && showLoginButton && backToWelcomeButton) {
+    showLoginButton.addEventListener('click', () => {
+      loginWelcome.hidden = true;
+      loginPanel.hidden = false;
+      showLoginButton.setAttribute('aria-expanded', 'true');
+      loginPanel.classList.add('login-panel-enter');
+      requestAnimationFrame(() => document.querySelector('#email')?.focus());
+    });
+
+    backToWelcomeButton.addEventListener('click', () => {
+      loginPanel.hidden = true;
+      loginPanel.classList.remove('login-panel-enter');
+      loginWelcome.hidden = false;
+      showLoginButton.setAttribute('aria-expanded', 'false');
+      showLoginButton.focus();
+    });
+  }
 
   if (password && passwordToggle) {
     passwordToggle.addEventListener('click', () => {
