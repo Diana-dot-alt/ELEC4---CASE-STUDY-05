@@ -123,6 +123,10 @@ class PermissionTest(unittest.TestCase):
         self.assertEqual(accepted.status_code, 200)
         self.assertEqual(self.client.get("/employees/index.html").status_code, 200)
 
+    def test_office_head_can_access_rate_configuration_to_verify_rules(self):
+        self.login("head@company.test")
+        self.assertEqual(self.client.get("/rates/index.html").status_code, 200)
+
     def test_employee_portal_requires_employee_login(self):
         response = self.client.get("/portal/index.html")
         self.assertEqual(response.status_code, 302)

@@ -1093,6 +1093,10 @@
       selectedFile = file;
       setFeedback('Reading CSV locally in your browser…', false);
       try {
+        if (!await recordsReady) {
+          selectedFile = null;
+          return;
+        }
         const text = await file.text();
         previewCsv(text, file.name);
       } catch (error) {
@@ -1176,7 +1180,7 @@
       searchInput.focus();
     });
 
-    renderRecords();
+    const recordsReady = loadRecords();
   }
 
   function initializePayrollComputation() {
@@ -1376,6 +1380,8 @@
     const emptyState = document.querySelector('#review-empty-state');
     const actions = document.querySelector('#review-dialog-actions');
     const approvalConfirmation = document.querySelector('#review-approval-confirm');
+    const approvalError = document.querySelector('#review-approval-error');
+    const confirmApproveButton = document.querySelector('[data-confirm-approve]');
     const existingNote = document.querySelector('#review-existing-note');
     const returnNote = document.querySelector('#review-return-note');
     const submitButton = document.querySelector('[data-submit-run]');
@@ -1427,6 +1433,10 @@
     };
     const setDecisionPanels = (showApproval, showReturn) => {
       approvalConfirmation.hidden = !showApproval;
+      if (!showApproval) {
+        approvalError.hidden = true;
+        approvalError.textContent = '';
+      }
       returnForm.hidden = !showReturn;
       actions.hidden = showApproval || showReturn;
     };
@@ -1478,6 +1488,8 @@
         existingNote.hidden = !details.review_note;
         existingNote.classList.toggle('review-existing-note-returned', details.status === 'Rejected');
         approvalConfirmation.hidden = true;
+        approvalError.hidden = true;
+        approvalError.textContent = '';
         returnForm.hidden = true;
         actions.hidden = false;
         submitButton.hidden = isOfficeHead || details.status !== 'Draft';
@@ -1492,6 +1504,12 @@
     };
     const applyDecision = async (action, payload) => {
       if (!selectedRunId) return;
+      if (action === 'approve') {
+        approvalError.hidden = true;
+        approvalError.textContent = '';
+        confirmApproveButton.disabled = true;
+        confirmApproveButton.textContent = 'Approving…';
+      }
       try {
         await window.payrollApi.apiFetch(`/api/payroll-runs/${selectedRunId}/${action}`, {
           method: 'POST',
@@ -1502,7 +1520,17 @@
         await loadRuns();
         showToast(action === 'approve' ? 'Payroll run approved.' : action === 'reject' ? 'Payroll run rejected.' : 'Payroll run submitted for review.');
       } catch (error) {
-        showToast(error.message);
+        if (action === 'approve') {
+          approvalError.textContent = error.message;
+          approvalError.hidden = false;
+        } else {
+          showToast(error.message);
+        }
+      } finally {
+        if (action === 'approve') {
+          confirmApproveButton.disabled = false;
+          confirmApproveButton.textContent = 'Confirm approval';
+        }
       }
     };
 

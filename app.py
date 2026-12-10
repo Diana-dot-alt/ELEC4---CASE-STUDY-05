@@ -64,6 +64,34 @@ def create_app(test_config=None):
         db.commit()
         click.echo("Administrator account created.")
 
+    @app.cli.command("create-office-head")
+    def create_office_head():
+        """Create an Office Head account using a hidden password prompt."""
+        db = get_db()
+        email = click.prompt("Office Head email").strip().lower()
+        if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+            raise click.ClickException("Enter a valid email address.")
+        if db.execute(
+            "SELECT 1 FROM users WHERE LOWER(email)=? OR LOWER(username)=?",
+            (email, email),
+        ).fetchone():
+            raise click.ClickException("An account already uses this email address.")
+        password = click.prompt("Password", hide_input=True, confirmation_prompt=True)
+        if len(password) < 12 or len(password) > 128:
+            raise click.ClickException("Password must contain 12 to 128 characters.")
+        cursor = db.execute(
+            """INSERT INTO users (username, email, password_hash, role)
+               VALUES (?, ?, ?, 'office_head')""",
+            (email, email, generate_password_hash(password)),
+        )
+        db.execute(
+            """INSERT INTO audit_logs (action, entity_type, entity_id, details)
+               VALUES ('office_head_created_via_cli', 'user', ?, ?)""",
+            (cursor.lastrowid, f"Created Office Head account for {email}"),
+        )
+        db.commit()
+        click.echo("Office Head account created.")
+
     def require_page_role(*roles):
         if not session.get("user_id"):
             return redirect("/")
@@ -122,7 +150,7 @@ def create_app(test_config=None):
 
     @app.get("/rates/index.html")
     def rates_page():
-        denied = require_page_role("payroll_clerk")
+        denied = require_page_role("payroll_clerk", "office_head")
         if denied:
             return denied
         return render_template("rates/index.html")

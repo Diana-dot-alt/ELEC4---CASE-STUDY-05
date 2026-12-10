@@ -15,10 +15,11 @@ python -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 flask --app app create-admin
+flask --app app create-office-head
 python app.py
 ```
 
-The database schema is created automatically and starts empty. `create-admin` securely prompts for the initial Payroll Clerk email and password; there are no bundled accounts or passwords. Open `http://127.0.0.1:5000` to sign in. The employee-management login is available at `/admin`.
+The database schema is created automatically and starts empty. `create-admin` securely prompts for the initial Payroll Clerk email and password; `create-office-head` securely prompts for an Office Head email and password. Passwords are hidden while typing; there are no bundled accounts or passwords. Open `http://127.0.0.1:5000` to sign in. The employee-management login is available at `/admin`.
 
 Set `SECRET_KEY` and `DATABASE_PATH` for deployment. Use persistent storage for the SQLite database and set `SESSION_COOKIE_SECURE=1` when serving over HTTPS. Never commit credentials or the database file.
 
