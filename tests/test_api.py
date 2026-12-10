@@ -21,10 +21,15 @@ class ApiTest(unittest.TestCase):
         response = self.client.get("/api/employees")
         self.assertEqual(response.status_code, 401)
 
-    def test_admin_route_serves_login_page(self):
+    def test_admin_route_redirects_to_universal_login(self):
         response = self.client.get("/admin")
-        self.assertEqual(response.status_code, 200)
-        self.assertIn(b"Employee management sign in", response.data)
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.headers["Location"], "/")
+        login = self.client.get("/")
+        self.assertEqual(login.status_code, 200)
+        self.assertIn(b"Sign in to your workspace", login.data)
+        self.assertIn(b'<form id="login-form"', login.data)
+        self.assertNotIn(b'data-show-login', login.data)
 
     @patch("services.holiday_api_service.requests.get")
     def test_holiday_api_connection_failure(self, mock_get):

@@ -27,7 +27,7 @@
     .then((data) => {
       csrfToken = data?.csrf_token || '';
       if (!data.user) return;
-      const roleLabels = { payroll_clerk: 'Payroll Clerk', office_head: 'Office Head', employee: 'Employee' };
+      const roleLabels = { payroll_clerk: 'HR / Payroll Clerk', employee: 'Employee' };
       const accountName = data.employee?.full_name || data.user.username || data.user.email;
       document.querySelectorAll('.profile-copy strong').forEach((element) => {
         element.textContent = accountName;
@@ -57,28 +57,6 @@
   const loginForm = document.querySelector('#login-form');
   const password = document.querySelector('#password');
   const passwordToggle = document.querySelector('[data-password-toggle]');
-  const loginWelcome = document.querySelector('#login-welcome');
-  const loginPanel = document.querySelector('#login-panel');
-  const showLoginButton = document.querySelector('[data-show-login]');
-  const backToWelcomeButton = document.querySelector('[data-login-back]');
-
-  if (loginWelcome && loginPanel && showLoginButton && backToWelcomeButton) {
-    showLoginButton.addEventListener('click', () => {
-      loginWelcome.hidden = true;
-      loginPanel.hidden = false;
-      showLoginButton.setAttribute('aria-expanded', 'true');
-      loginPanel.classList.add('login-panel-enter');
-      requestAnimationFrame(() => document.querySelector('#email')?.focus());
-    });
-
-    backToWelcomeButton.addEventListener('click', () => {
-      loginPanel.hidden = true;
-      loginPanel.classList.remove('login-panel-enter');
-      loginWelcome.hidden = false;
-      showLoginButton.setAttribute('aria-expanded', 'false');
-      showLoginButton.focus();
-    });
-  }
 
   if (password && passwordToggle) {
     passwordToggle.addEventListener('click', () => {
@@ -106,15 +84,10 @@
             email: document.querySelector('#email').value,
             password: document.querySelector('#password').value,
             remember: document.querySelector('#remember-me')?.checked || false,
-            admin_login: loginForm.dataset.adminLogin === 'true',
           }),
         });
         csrfToken = data.csrf_token;
-        window.location.href = loginForm.dataset.adminLogin === 'true'
-          ? '/employees/index.html'
-          : data.user.role === 'employee'
-            ? '/portal/index.html'
-            : '/dashboard.html';
+        window.location.href = data.user.role === 'employee' ? '/portal/index.html' : '/dashboard.html';
       } catch (error) {
         loginError.textContent = error.message;
         loginError.hidden = false;
@@ -181,6 +154,8 @@
       setSidebarOpen(false);
     }
   });
+
+  initializePasswordChange();
 
   document.querySelectorAll('[data-goto]').forEach((control) => {
     control.addEventListener('click', () => {
@@ -565,8 +540,9 @@
   function initializeRateConfiguration() {
     const tableBody = document.querySelector('#rate-set-table-body');
     const dialog = document.querySelector('#rate-dialog');
+    const viewDialog = document.querySelector('#rate-view-dialog');
     const form = document.querySelector('#rate-form');
-    if (!tableBody || !dialog || !form) return;
+    if (!tableBody || !dialog || !viewDialog || !form) return;
 
     const errorMessage = document.querySelector('#rate-form-error');
     const ruleRows = document.querySelector('#deduction-rule-form-rows');
@@ -580,7 +556,6 @@
     const moneyFormat = new Intl.NumberFormat('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     let rateSets = [];
     let selectedSetId = null;
-    let isOfficeHead = false;
 
     const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -593,23 +568,13 @@
       ? `${moneyFormat.format(Number(rule.value))}%`
       : `?${moneyFormat.format(Number(rule.value))}`;
 
-    const renderDetails = () => {
-      const selected = rateSets.find((item) => item.id === selectedSetId);
-      const grid = document.querySelector('#rate-rule-grid');
-      const statusBadge = document.querySelector('#rate-detail-status');
-      const title = document.querySelector('#rate-details-title');
-      const subtitle = document.querySelector('#rate-details-subtitle');
-      const overtimeDetail = document.querySelector('#overtime-detail');
-      if (!selected) {
-        title.textContent = 'Rate details';
-        subtitle.textContent = 'Select a rate set to view its configured rules.';
-        statusBadge.hidden = true;
-        grid.innerHTML = '';
-        overtimeDetail.innerHTML = '';
-        return;
-      }
-
+    const renderRateDetails = (selected) => {
       const overtime = selected.overtime_rules[0];
+      const title = document.querySelector('#rate-view-dialog-title');
+      const subtitle = document.querySelector('#rate-view-dialog-subtitle');
+      const statusBadge = document.querySelector('#rate-view-dialog-status');
+      const grid = document.querySelector('#rate-view-rule-grid');
+      const overtimeDetail = document.querySelector('#rate-view-overtime-detail');
       statusBadge.hidden = false;
       statusBadge.className = `status-badge rate-detail-status ${statusClass(selected.status)}`;
       statusBadge.innerHTML = `<span></span>${escapeHtml(selected.status)}`;
@@ -641,7 +606,7 @@
       document.querySelector('#rate-empty-state').hidden = rateSets.length > 0;
       tableBody.innerHTML = sorted.map((item) => {
         const selectedClass = item.id === selectedSetId ? 'rate-row-selected' : '';
-        const verifyAction = isOfficeHead && item.status !== 'Active'
+        const verifyAction = item.status !== 'Active'
           ? `<button type="button" class="rate-row-button muted" data-verify-rate="${item.id}">Verify</button>`
           : '';
         return `<tr class="${selectedClass}">
@@ -654,17 +619,12 @@
           </span></td>
         </tr>`;
       }).join('');
-      renderDetails();
     };
 
     const loadRateSets = async () => {
       try {
-        const [config, me] = await Promise.all([
-          window.payrollApi.apiFetch('/api/payroll-config'),
-          window.payrollApi.apiFetch('/api/me'),
-        ]);
+        const config = await window.payrollApi.apiFetch('/api/payroll-config');
         rateSets = config.rate_sets;
-        isOfficeHead = me.user?.role === 'office_head';
         if (!rateSets.some((item) => item.id === selectedSetId)) selectedSetId = rateSets[0]?.id || null;
         renderRateSets();
         return true;
@@ -706,8 +666,14 @@
       if (dialog.open) dialog.close();
       resetForm();
     }));
+    document.querySelectorAll('[data-close-rate-view]').forEach((button) => button.addEventListener('click', () => {
+      if (viewDialog.open) viewDialog.close();
+    }));
     dialog.addEventListener('click', (event) => {
       if (event.target === dialog) dialog.close();
+    });
+    viewDialog.addEventListener('click', (event) => {
+      if (event.target === viewDialog) viewDialog.close();
     });
     document.querySelector('[data-add-deduction-rule]').addEventListener('click', addRuleRow);
     ruleRows.addEventListener('click', (event) => {
@@ -751,7 +717,7 @@
         if (!await loadRateSets()) return;
         if (dialog.open) dialog.close();
         resetForm();
-        showToast('Rate set saved as a draft. An Office Head must verify it before payroll can use it.');
+        showToast('Rate set saved as a draft. Verify it before using it for payroll.');
       } catch (error) {
         errorMessage.textContent = error.message;
         errorMessage.hidden = false;
@@ -762,7 +728,11 @@
       const selectButton = event.target.closest('[data-select-rate]');
       if (selectButton) {
         selectedSetId = Number(selectButton.dataset.selectRate);
+        const selected = rateSets.find((item) => item.id === selectedSetId);
+        if (!selected) return;
         renderRateSets();
+        renderRateDetails(selected);
+        viewDialog.showModal();
         return;
       }
       const verifyButton = event.target.closest('[data-verify-rate]');
@@ -1348,7 +1318,7 @@
         summary.deductions.textContent = moneyFormat.format(Number(run.total_deductions));
         summary.net.textContent = moneyFormat.format(Number(run.total_net));
         summary.caption.textContent = `${run.period_name} ? ${run.run_number}`;
-        summary.resultStatus.textContent = `Saved as ${run.status}. Submit the run for Office Head review.`;
+        summary.resultStatus.textContent = `Saved as ${run.status}. Submit the run for review.`;
         tableFooter.hidden = true;
         tableFooter.innerHTML = '';
         resetButton.disabled = false;
@@ -1395,7 +1365,6 @@
     const statusLabel = (status) => status === 'Submitted' ? 'In review' : status === 'Rejected' ? 'Rejected' : status;
     const statusClass = (status) => `review-status-${status.toLocaleLowerCase().replace(/\s+/g, '-')}`;
     let runs = [];
-    let isOfficeHead = false;
     let selectedRunId = null;
 
     const visibleRuns = () => {
@@ -1449,12 +1418,8 @@
     };
     const loadRuns = async () => {
       try {
-        const [runData, me] = await Promise.all([
-          window.payrollApi.apiFetch('/api/payroll-runs'),
-          window.payrollApi.apiFetch('/api/me'),
-        ]);
+        const runData = await window.payrollApi.apiFetch('/api/payroll-runs');
         runs = runData.payroll_runs;
-        isOfficeHead = me.user?.role === 'office_head';
         renderRuns();
       } catch (error) {
         showToast(error.message);
@@ -1492,9 +1457,9 @@
         approvalError.textContent = '';
         returnForm.hidden = true;
         actions.hidden = false;
-        submitButton.hidden = isOfficeHead || details.status !== 'Draft';
-        approveButton.hidden = !isOfficeHead || details.status !== 'Submitted';
-        rejectButton.hidden = !isOfficeHead || details.status !== 'Submitted';
+        submitButton.hidden = details.status !== 'Draft';
+        approveButton.hidden = details.status !== 'Submitted';
+        rejectButton.hidden = details.status !== 'Submitted';
         returnNote.value = '';
         returnNote.setCustomValidity('');
         dialog.showModal();
@@ -1944,8 +1909,7 @@
     Promise.all([
       window.payrollApi.apiFetch('/api/payroll-runs'),
       window.payrollApi.apiFetch('/api/pipeline/runs'),
-      window.payrollApi.apiFetch('/api/me'),
-    ]).then(async ([runData, pipelineData, me]) => {
+    ]).then(async ([runData, pipelineData]) => {
       const approved = runData.payroll_runs.filter((run) => run.status === 'Approved');
       runs = await Promise.all(approved.map(async (run) => {
         const detail = await window.payrollApi.apiFetch(`/api/payroll-runs/${run.id}`);
@@ -1959,14 +1923,9 @@
       pipelineSelect.innerHTML = pipelineRuns.length
         ? pipelineRuns.map((run) => `<option value="${run.id}">#${run.id} ? ${escapeHtml(run.pipeline_type)}</option>`).join('')
         : '<option value="">No pipeline runs</option>';
-      if (me.user?.role === 'office_head') {
-        const auditData = await window.payrollApi.apiFetch('/api/reports/audit-logs');
-        auditEntries = auditData.audit_logs;
-        renderAudit();
-      } else {
-        document.querySelector('#audit-logs-tab').hidden = true;
-        document.querySelector('#audit-logs-panel').hidden = true;
-      }
+      const auditData = await window.payrollApi.apiFetch('/api/reports/audit-logs');
+      auditEntries = auditData.audit_logs;
+      renderAudit();
       renderReport();
       await loadPipelineRun();
     }).catch((error) => {
@@ -1984,6 +1943,98 @@
     toast.textContent = message;
     region.append(toast);
     window.setTimeout(() => toast.remove(), 3500);
+  }
+
+  function initializePasswordChange() {
+    const menus = document.querySelectorAll('.profile-menu');
+    if (!menus.length) return;
+
+    menus.forEach((menu) => {
+      if (menu.querySelector('[data-change-password]')) return;
+      const control = document.createElement('button');
+      control.className = 'profile-menu-action';
+      control.type = 'button';
+      control.dataset.changePassword = '';
+      control.textContent = 'Change password';
+      menu.insertBefore(control, menu.querySelector('[data-logout]'));
+    });
+
+    const dialog = document.createElement('dialog');
+    dialog.className = 'employee-dialog change-password-dialog';
+    dialog.setAttribute('aria-labelledby', 'change-password-title');
+    dialog.innerHTML = `
+      <form class="employee-dialog-form" data-change-password-form>
+        <div class="dialog-heading">
+          <div>
+            <span class="eyebrow">ACCOUNT SECURITY</span>
+            <h2 id="change-password-title">Change password</h2>
+            <p>Enter your current password, then choose a new password with 12 to 128 characters.</p>
+          </div>
+          <button class="dialog-close" type="button" aria-label="Close" data-close-password-dialog>&times;</button>
+        </div>
+        <div class="employee-form-grid">
+          <label class="form-field form-field-wide">Current password
+            <input name="current_password" type="password" autocomplete="current-password" required>
+          </label>
+          <label class="form-field form-field-wide">New password
+            <input name="new_password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required>
+          </label>
+          <label class="form-field form-field-wide">Confirm new password
+            <input name="confirm_password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required>
+          </label>
+        </div>
+        <p class="form-error" role="alert" data-password-error hidden></p>
+        <div class="dialog-actions">
+          <button class="button" type="button" data-cancel-password>Cancel</button>
+          <button class="button button-primary" type="submit">Save password</button>
+        </div>
+      </form>`;
+    document.body.append(dialog);
+
+    const form = dialog.querySelector('[data-change-password-form]');
+    const errorMessage = dialog.querySelector('[data-password-error]');
+    const submitButton = form.querySelector('[type="submit"]');
+
+    document.querySelectorAll('[data-change-password]').forEach((control) => {
+      control.addEventListener('click', () => {
+        closeDropdowns();
+        form.reset();
+        errorMessage.textContent = '';
+        errorMessage.hidden = true;
+        dialog.showModal();
+        form.elements.current_password.focus();
+      });
+    });
+
+    dialog.querySelector('[data-close-password-dialog]').addEventListener('click', () => dialog.close());
+    dialog.querySelector('[data-cancel-password]').addEventListener('click', () => dialog.close());
+    form.addEventListener('input', () => {
+      errorMessage.textContent = '';
+      errorMessage.hidden = true;
+    });
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!form.reportValidity()) return;
+
+      errorMessage.textContent = '';
+      errorMessage.hidden = true;
+      submitButton.disabled = true;
+      try {
+        const result = await apiFetch('/api/account/password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(Object.fromEntries(new FormData(form))),
+        });
+        form.reset();
+        dialog.close();
+        showToast(result.message);
+      } catch (error) {
+        errorMessage.textContent = error.message;
+        errorMessage.hidden = false;
+      } finally {
+        submitButton.disabled = false;
+      }
+    });
   }
 
   function initializeEmployeePortal() {
@@ -2019,27 +2070,22 @@
     let timeRecords = [];
     let payslips = [];
     let activePayslipId = null;
-    const getActiveTab = () => {
-      const tab = window.location.hash.slice(1);
-      return ['overview', 'time-records', 'payslips', 'profile'].includes(tab) ? tab : 'overview';
-    };
-    const setActiveTab = (name, updateUrl) => {
-      document.querySelectorAll('[data-portal-tab]').forEach((tab) => {
-        const selected = tab.dataset.portalTab === name;
-        tab.classList.toggle('active', selected);
-        if (tab.matches('[role="tab"]')) {
-          tab.setAttribute('aria-selected', String(selected));
-          tab.tabIndex = selected ? 0 : -1;
-        } else if (selected) {
-          tab.setAttribute('aria-current', 'page');
-        } else {
-          tab.removeAttribute('aria-current');
-        }
+    const getActiveSection = () => ({
+      '/portal/index.html': 'overview',
+      '/portal/time-records.html': 'time-records',
+      '/portal/payslips.html': 'payslips',
+      '/portal/profile.html': 'profile',
+    })[window.location.pathname] || 'overview';
+    const setActiveSection = (name) => {
+      document.querySelectorAll('[data-portal-nav]').forEach((link) => {
+        const selected = link.dataset.portalNav === name;
+        link.classList.toggle('active', selected);
+        if (selected) link.setAttribute('aria-current', 'page');
+        else link.removeAttribute('aria-current');
       });
       document.querySelectorAll('[data-portal-panel]').forEach((panel) => {
         panel.hidden = panel.dataset.portalPanel !== name;
       });
-      if (updateUrl) window.history.replaceState(null, '', `#${name}`);
     };
 
     const renderRecords = () => {
@@ -2133,24 +2179,6 @@
       }
     };
 
-    document.querySelectorAll('[data-portal-tab]').forEach((tab) => {
-      tab.addEventListener('click', (event) => {
-        if (tab.matches('a')) event.preventDefault();
-        setActiveTab(tab.dataset.portalTab, true);
-      });
-    });
-    const contentTabs = [...document.querySelectorAll('[data-portal-tab][role="tab"]')];
-    contentTabs.forEach((tab, index) => {
-      tab.addEventListener('keydown', (event) => {
-        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-        event.preventDefault();
-        const nextIndex = event.key === 'Home' ? 0
-          : event.key === 'End' ? contentTabs.length - 1
-            : (index + (event.key === 'ArrowRight' ? 1 : contentTabs.length - 1)) % contentTabs.length;
-        contentTabs[nextIndex].focus();
-        setActiveTab(contentTabs[nextIndex].dataset.portalTab, true);
-      });
-    });
     periodSelect.addEventListener('change', renderSelectedPayslip);
     payslipsBody.addEventListener('click', (event) => {
       const button = event.target.closest('[data-open-payslip-id]');
@@ -2169,7 +2197,7 @@
       if (activePayslipId) window.location.assign(`/api/payslips/${activePayslipId}/pdf`);
     });
 
-    setActiveTab(getActiveTab(), false);
+    setActiveSection(getActiveSection());
     Promise.all([
       apiFetch('/api/me'),
       apiFetch('/api/time-records'),

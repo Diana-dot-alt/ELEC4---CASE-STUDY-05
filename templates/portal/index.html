@@ -23,10 +23,18 @@
       </div>
       <div class="sidebar-section-label">MY WORKSPACE</div>
       <nav class="side-nav">
-        <a class="nav-link active" href="#overview" data-portal-tab="overview"><span>Overview</span></a>
-        <a class="nav-link" href="#time-records" data-portal-tab="time-records"><span>Time records</span></a>
-        <a class="nav-link" href="#payslips" data-portal-tab="payslips"><span>Payslips</span></a>
-        <a class="nav-link" href="#profile" data-portal-tab="profile"><span>Profile</span></a>
+        <a class="nav-link{% if active_section == 'overview' %} active{% endif %}" href="/portal/index.html" data-portal-nav="overview"{% if active_section == 'overview' %} aria-current="page"{% endif %}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg><span>Overview</span>
+        </a>
+        <a class="nav-link{% if active_section == 'time-records' %} active{% endif %}" href="/portal/time-records.html" data-portal-nav="time-records"{% if active_section == 'time-records' %} aria-current="page"{% endif %}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M12 14v3l2 1"/></svg><span>Time records</span>
+        </a>
+        <a class="nav-link{% if active_section == 'payslips' %} active{% endif %}" href="/portal/payslips.html" data-portal-nav="payslips"{% if active_section == 'payslips' %} aria-current="page"{% endif %}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l5 5v13H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v6h6M8 13h8m-8 4h8"/></svg><span>Payslips</span>
+        </a>
+        <a class="nav-link{% if active_section == 'profile' %} active{% endif %}" href="/portal/profile.html" data-portal-nav="profile"{% if active_section == 'profile' %} aria-current="page"{% endif %}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Profile</span>
+        </a>
       </nav>
       <div class="sidebar-spacer"></div>
       <a class="nav-link sidebar-logout" href="/" data-logout aria-label="Sign out"><span>Sign out</span></a>
@@ -57,24 +65,28 @@
 
       <div class="page-content portal-content">
         <section class="page-heading portal-page-heading">
-          <div><span class="eyebrow">EMPLOYEE SELF-SERVICE</span><h1>My payroll</h1><p>Review your time records, approved payslips, and employee profile.</p></div>
+          <div>
+            <span class="eyebrow">EMPLOYEE SELF-SERVICE</span>
+            {% if active_section == 'time-records' %}
+              <h1>Time records</h1><p>Review your recorded work hours.</p>
+            {% elif active_section == 'payslips' %}
+              <h1>Payslips</h1><p>View your approved payroll statements.</p>
+            {% elif active_section == 'profile' %}
+              <h1>Profile</h1><p>Review your employee information.</p>
+            {% else %}
+              <h1>My payroll</h1><p>Review your time records, approved payslips, and employee profile.</p>
+            {% endif %}
+          </div>
         </section>
 
-        <section class="portal-period-controls panel" aria-label="Select pay period">
+        <section class="portal-period-controls panel" aria-label="Select pay period"{% if active_section in ['payslips', 'profile'] %} hidden{% endif %}>
           <label for="portal-period-select">Pay period</label>
           <select id="portal-period-select"><option value="">No approved payslips available</option></select>
           <span id="portal-period-note">Select an approved payroll period.</span>
         </section>
 
         <section class="portal-workspace panel" aria-label="Employee account">
-          <div class="portal-tabs" role="tablist" aria-label="Employee portal sections">
-            <button class="portal-tab active" id="portal-overview-tab" type="button" role="tab" aria-selected="true" aria-controls="portal-overview-panel" data-portal-tab="overview">Overview</button>
-            <button class="portal-tab" id="portal-records-tab" type="button" role="tab" aria-selected="false" aria-controls="portal-records-panel" data-portal-tab="time-records" tabindex="-1">Time records</button>
-            <button class="portal-tab" id="portal-payslips-tab" type="button" role="tab" aria-selected="false" aria-controls="portal-payslips-panel" data-portal-tab="payslips" tabindex="-1">Payslips</button>
-            <button class="portal-tab" id="portal-profile-tab" type="button" role="tab" aria-selected="false" aria-controls="portal-profile-panel" data-portal-tab="profile" tabindex="-1">Profile</button>
-          </div>
-
-          <section class="portal-tab-panel" id="portal-overview-panel" role="tabpanel" aria-labelledby="portal-overview-tab" data-portal-panel="overview">
+          <section class="portal-view-panel" id="portal-overview-panel" aria-label="Payroll overview" data-portal-panel="overview"{% if active_section != 'overview' %} hidden{% endif %}>
             <div class="review-summary-grid portal-summary-grid" aria-label="Selected period totals" aria-live="polite">
               <article class="review-summary-card"><span><small>Hours worked</small><strong id="portal-hours-total">0.00</strong></span></article>
               <article class="review-summary-card"><span><small>Gross pay</small><strong id="portal-gross-total">₱0.00</strong></span></article>
@@ -100,8 +112,8 @@
             </div>
           </section>
 
-          <section class="portal-tab-panel" id="portal-records-panel" role="tabpanel" aria-labelledby="portal-records-tab" data-portal-panel="time-records" hidden>
-            <div class="portal-panel-heading"><div><span class="eyebrow">MY ATTENDANCE</span><h2>Time records</h2><p id="portal-record-period">—</p></div>
+          <section class="portal-view-panel" id="portal-records-panel" aria-labelledby="portal-records-title" data-portal-panel="time-records"{% if active_section != 'time-records' %} hidden{% endif %}>
+            <div class="portal-panel-heading"><div><span class="eyebrow">MY ATTENDANCE</span><h2 id="portal-records-title">Time records</h2><p id="portal-record-period">—</p></div>
               <span class="portal-panel-count"><strong id="portal-record-count-copy">0</strong> records</span>
             </div>
             <div class="portal-table-wrap"><table class="portal-records-table">
@@ -111,8 +123,8 @@
             <div class="portal-table-footer"><span>Showing <strong id="portal-record-count-footer">0</strong> records</span></div>
           </section>
 
-          <section class="portal-tab-panel" id="portal-payslips-panel" role="tabpanel" aria-labelledby="portal-payslips-tab" data-portal-panel="payslips" hidden>
-            <div class="portal-panel-heading"><div><span class="eyebrow">MY PAY HISTORY</span><h2>Payslips</h2><p id="portal-payslip-period">Approved payroll statements</p></div>
+          <section class="portal-view-panel" id="portal-payslips-panel" aria-labelledby="portal-payslips-title" data-portal-panel="payslips"{% if active_section != 'payslips' %} hidden{% endif %}>
+            <div class="portal-panel-heading"><div><span class="eyebrow">MY PAY HISTORY</span><h2 id="portal-payslips-title">Payslips</h2><p id="portal-payslip-period">Approved payroll statements</p></div>
               <span class="portal-panel-count"><strong id="portal-payslip-count">0</strong> available</span>
             </div>
             <div class="portal-table-wrap"><table class="portal-records-table portal-payslips-table">
@@ -121,8 +133,8 @@
             </table></div>
           </section>
 
-          <section class="portal-tab-panel" id="portal-profile-panel" role="tabpanel" aria-labelledby="portal-profile-tab" data-portal-panel="profile" hidden>
-            <div class="portal-panel-heading"><div><span class="eyebrow">MY DETAILS</span><h2>Employee profile</h2></div>
+          <section class="portal-view-panel" id="portal-profile-panel" aria-labelledby="portal-profile-title" data-portal-panel="profile"{% if active_section != 'profile' %} hidden{% endif %}>
+            <div class="portal-panel-heading"><div><span class="eyebrow">MY DETAILS</span><h2 id="portal-profile-title">Employee profile</h2></div>
               <span class="portal-profile-status" id="portal-profile-status">—</span>
             </div>
             <div class="portal-profile-card"><div class="portal-profile-avatar" id="portal-profile-avatar" aria-hidden="true">—</div>

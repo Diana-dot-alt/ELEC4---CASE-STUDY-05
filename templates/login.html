@@ -4,51 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#243b32">
-  <title>{% if admin_login %}Employee Management Sign in{% else %}Sign in{% endif %} | PSU Part-Time Payroll</title>
+  <title>Sign in | PSU Part-Time Payroll</title>
   <link rel="stylesheet" href="../static/css/style.css">
   <script src="../static/js/main.js" defer></script>
 </head>
 <body class="login-page">
   <a class="skip-link" href="#main-content">Skip to main content</a>
   <main class="login-flow" id="main-content" tabindex="-1">
-    <section class="login-welcome" id="login-welcome" aria-labelledby="welcome-title">
-      <header class="login-welcome-header">
-        <a class="brand-lockup brand-lockup-light" href="/" aria-label="PSU Payroll home">
-          <span class="brand-mark" aria-hidden="true">P</span>
-          <span class="brand-copy">
-            <strong>PSU Payroll</strong>
-            <small>Part-Time Staff System</small>
-          </span>
-        </a>
-        <span class="welcome-header-note">STAFF PAYROLL WORKSPACE</span>
-      </header>
-
-      <div class="login-welcome-main">
-        <div class="login-welcome-copy">
-          <span class="eyebrow eyebrow-light">PANGASINAN STATE UNIVERSITY</span>
-          <h1 id="welcome-title">{% if admin_login %}Welcome to the staff workspace{% else %}Your work and pay, in one place.{% endif %}</h1>
-          <p>{% if admin_login %}Manage staff records and prepare payroll for review.{% else %}Check time records, view payslips, or manage payroll based on your account.{% endif %}</p>
-          <button class="button welcome-login-button" type="button" data-show-login aria-controls="login-panel" aria-expanded="false">
-            Login
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
-          </button>
-        </div>
-
-        <div class="welcome-workflow" aria-label="Available workspace areas">
-          <span class="welcome-workflow-title">WHAT YOU CAN DO HERE</span>
-          <div><span>01</span><strong>Staff records</strong><small>Keep employee details up to date</small></div>
-          <div><span>02</span><strong>Time records</strong><small>Review hours and attendance</small></div>
-          <div><span>03</span><strong>Payroll</strong><small>Prepare, review, and view pay</small></div>
-        </div>
-      </div>
-
-      <footer class="login-welcome-footer">
-        <span>PSU Part-Time Staff System</span>
-        <span>Secure sign in</span>
-      </footer>
-    </section>
-
-    <div class="login-layout" id="login-panel" hidden>
+    <div class="login-layout">
       <section class="login-brand-panel" aria-label="System introduction">
         <a class="brand-lockup brand-lockup-light" href="/" aria-label="PSU Payroll home">
           <span class="brand-mark" aria-hidden="true">P</span>
@@ -81,12 +44,8 @@
         </div>
 
         <div class="login-heading">
-          <button class="login-back-button" type="button" data-login-back aria-controls="login-welcome">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6M9 12h12"/></svg>
-            Back
-          </button>
           <span class="eyebrow">WELCOME</span>
-          <h2>{% if admin_login %}Employee management sign in{% else %}Sign in to your workspace{% endif %}</h2>
+          <h2>Sign in to your workspace</h2>
           <p>Use your registered email address and password.</p>
         </div>
 
@@ -95,7 +54,7 @@
           <p><strong>Secure sign in.</strong> Your account credentials are verified by the payroll system.</p>
         </div>
 
-        <form id="login-form" class="login-form" data-admin-login="{{ 'true' if admin_login else 'false' }}">
+        <form id="login-form" class="login-form">
           <label for="email">Email address</label>
           <div class="input-with-icon">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z"/></svg>
@@ -119,19 +78,13 @@
           </label>
 
           <button class="button button-primary login-submit" type="submit">
-            {% if admin_login %}Continue to employee management{% else %}Sign in{% endif %}
+            Sign in
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
           </button>
         </form>
 
         <p class="form-error" id="login-error" role="alert" hidden></p>
-        <p class="login-help">Your administrator provides your account email and initial password.</p>
-        {% if admin_login %}
-        <p class="portal-entry-link"><a class="text-link" href="/">Return to main sign in</a></p>
-        {% else %}
-        <p class="portal-entry-link">Employee view? <a class="text-link" href="portal/index.html">Open the employee portal</a></p>
-        <p class="portal-entry-link">Administrator? <a class="text-link" href="/admin">Sign in to employee management</a></p>
-        {% endif %}
+        <p class="login-help">Sign in with the email address and password assigned to your active account.</p>
         <footer class="login-copyright">Pangasinan State University · ELEC4 Python</footer>
       </div>
       </section>

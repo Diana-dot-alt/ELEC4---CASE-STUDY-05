@@ -18,7 +18,7 @@ payroll_bp = Blueprint("payroll", __name__, url_prefix="/api/payroll-runs")
 
 @payroll_bp.get("")
 @login_required
-@role_required("payroll_clerk", "office_head")
+@role_required("payroll_clerk")
 def list_runs():
     db = get_db()
     rows = db.execute(
@@ -53,7 +53,7 @@ def create_run():
     if period["status"] != "Open":
         return jsonify({"success": False, "error": "Payroll period is closed"}), 409
     if not rate_set["verified"] or rate_set["status"] != "Active":
-        return jsonify({"success": False, "error": "Payroll cannot run without an active, Office Head-verified rate set"}), 409
+        return jsonify({"success": False, "error": "Payroll cannot run without an active, verified rate set"}), 409
     if rate_set["effective_from"] > period["start_date"] or (
         rate_set["effective_to"] and rate_set["effective_to"] < period["end_date"]
     ):
@@ -194,7 +194,7 @@ def get_run_dict(db, run_id):
 
 @payroll_bp.get("/<int:run_id>")
 @login_required
-@role_required("payroll_clerk", "office_head")
+@role_required("payroll_clerk")
 def get_run(run_id):
     db = get_db()
     run = get_run_dict(db, run_id)
@@ -222,7 +222,7 @@ def submit_run(run_id):
 
 @payroll_bp.post("/<int:run_id>/approve")
 @login_required
-@role_required("office_head")
+@role_required("payroll_clerk")
 @csrf_required
 def approve_run(run_id):
     db = get_db()
@@ -243,7 +243,7 @@ def approve_run(run_id):
 
 @payroll_bp.post("/<int:run_id>/reject")
 @login_required
-@role_required("office_head")
+@role_required("payroll_clerk")
 @csrf_required
 def reject_run(run_id):
     db = get_db()
@@ -268,7 +268,7 @@ def reject_run(run_id):
 
 @payroll_bp.post("/<int:run_id>/reverse")
 @login_required
-@role_required("office_head")
+@role_required("payroll_clerk")
 @csrf_required
 def reverse_run(run_id):
     db = get_db()

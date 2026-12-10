@@ -26,7 +26,7 @@ def employee_dict(row):
 
 @employee_bp.get("")
 @login_required
-@role_required("payroll_clerk", "office_head")
+@role_required("payroll_clerk")
 def list_employees():
     db = get_db()
     query = request.args.get("q", "").strip().lower()
@@ -109,7 +109,7 @@ def get_employee(employee_id):
     db = get_db()
     if session["role"] == "employee" and session.get("employee_id") != employee_id:
         return jsonify({"success": False, "error": "You can only access your own employee profile"}), 403
-    if session["role"] not in ("employee", "payroll_clerk", "office_head"):
+    if session["role"] not in ("employee", "payroll_clerk"):
         return jsonify({"success": False, "error": "Forbidden"}), 403
     row = db.execute("SELECT * FROM employees WHERE id = ?", (employee_id,)).fetchone()
     if not row:

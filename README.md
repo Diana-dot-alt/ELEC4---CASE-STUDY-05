@@ -4,8 +4,7 @@ A Flask and SQLite application for managing part-time employee records, time ent
 
 ## Roles
 
-- **Payroll Clerk:** manages employee accounts, imports time records, configures payroll rules, and prepares payroll runs.
-- **Office Head:** verifies payroll configurations and reviews, approves, rejects, or reverses payroll runs.
+- **HR / Payroll Clerk:** manages employee accounts, imports time records, configures and verifies payroll rules, creates payroll periods, calculates and approves payroll, and generates reports and payslips.
 - **Employee:** views their own profile, time records, and approved payslips.
 
 ## Setup
@@ -15,17 +14,16 @@ python -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 flask --app app create-admin
-flask --app app create-office-head
 python app.py
 ```
 
-The database schema is created automatically and starts empty. `create-admin` securely prompts for the initial Payroll Clerk email and password; `create-office-head` securely prompts for an Office Head email and password. Passwords are hidden while typing; there are no bundled accounts or passwords. Open `http://127.0.0.1:5000` to sign in. The employee-management login is available at `/admin`.
+The database schema is created automatically and starts empty. `create-admin` securely prompts for the initial HR / Payroll Clerk email and password. Passwords are hidden while typing; there are no bundled accounts or passwords. HR / Payroll Clerks create employee accounts from the employee-management page. Open `http://127.0.0.1:5000` to sign in with any active account; employees are sent to their personal portal and HR / Payroll Clerks to the payroll workspace. Existing databases are migrated on startup: legacy Office Head accounts become HR / Payroll Clerk accounts, and payroll, employee, and audit history is retained.
 
 Set `SECRET_KEY` and `DATABASE_PATH` for deployment. Use persistent storage for the SQLite database and set `SESSION_COOKIE_SECURE=1` when serving over HTTPS. Never commit credentials or the database file.
 
 ## Payroll rule configuration
 
-Payroll cannot be calculated until an Office Head verifies an active rate set that covers the entire pay period, including its overtime and deduction rules. The project includes no preconfigured statutory or overtime values. Enter only rates and calculation rules authorized by your organization; confirm applicable requirements with qualified payroll and legal personnel before using this system for actual payroll.
+Payroll cannot be calculated until an HR / Payroll Clerk verifies an active rate set that covers the entire pay period, including its overtime and deduction rules. The project includes no preconfigured statutory or overtime values. Enter only rates and calculation rules authorized by your organization; confirm applicable requirements with qualified payroll and legal personnel before using this system for actual payroll.
 
 ## Main capabilities
 
@@ -55,7 +53,7 @@ Mutating API requests require an `X-CSRF-Token` obtained from `GET /api/me`.
 | GET | `/api/time-records/imports` | View time-record import history |
 | GET/POST | `/api/payroll-periods` | List or create payroll periods |
 | GET/POST | `/api/payroll-config` | List or create payroll rate sets |
-| POST | `/api/payroll-config/<id>/verify` | Office Head verifies a rate set |
+| POST | `/api/payroll-config/<id>/verify` | HR / Payroll Clerk verifies a rate set |
 | GET/POST | `/api/payroll-runs` | List or calculate payroll runs |
 | GET | `/api/payroll-runs/<id>` | Inspect a payroll run |
 | POST | `/api/payroll-runs/<id>/submit` | Submit a draft run for review |
