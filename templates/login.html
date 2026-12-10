@@ -44,6 +44,11 @@
 
       <footer class="login-welcome-footer">
         <span>PSU Part-Time Staff System</span>
+        <nav class="welcome-info-links" aria-label="Project information">
+          <button type="button" class="welcome-info-link" aria-haspopup="dialog" aria-controls="how-it-works-dialog" data-open-info-dialog="how-it-works-dialog">How it works</button>
+          <span aria-hidden="true">·</span>
+          <button type="button" class="welcome-info-link" aria-haspopup="dialog" aria-controls="ui-comparison-dialog" data-open-info-dialog="ui-comparison-dialog">UI before and after</button>
+        </nav>
         <span>Secure sign in</span>
       </footer>
     </section>
@@ -136,6 +141,114 @@
       </div>
       </section>
     </div>
+
+    <dialog class="login-info-dialog" id="how-it-works-dialog" aria-labelledby="how-it-works-title">
+      <div class="login-info-dialog-content">
+        <header class="login-info-dialog-header">
+          <div>
+            <span class="eyebrow">PAYROLL WORKFLOW</span>
+            <h2 id="how-it-works-title">How it works</h2>
+            <p>From staff time records to an approved payslip.</p>
+          </div>
+          <button class="icon-button login-info-close" type="button" aria-label="Close How it works" data-close-info-dialog>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+          </button>
+        </header>
+        <ol class="workflow-step-grid">
+          <li><span>01</span><div><h3>Set up staff</h3><p>The Payroll Clerk creates employee profiles and login accounts.</p><small>Payroll Clerk</small></div></li>
+          <li><span>02</span><div><h3>Import work hours</h3><p>Upload a CSV timesheet; the system checks dates, hours, and duplicate entries.</p><small>Payroll Clerk</small></div></li>
+          <li><span>03</span><div><h3>Configure and calculate</h3><p>Authorized payroll rules are verified before hours are calculated into a draft run.</p><small>Payroll Clerk + Office Head</small></div></li>
+          <li><span>04</span><div><h3>Review and release</h3><p>The Office Head approves the run. Employees can then view and download their payslips.</p><small>Office Head + Employee</small></div></li>
+        </ol>
+        <p class="workflow-note">Payroll values are based on the organization’s verified rules and accepted time records.</p>
+      </div>
+    </dialog>
+
+    <dialog class="login-info-dialog ui-comparison-dialog" id="ui-comparison-dialog" aria-labelledby="ui-comparison-title">
+      <div class="login-info-dialog-content">
+        <header class="login-info-dialog-header">
+          <div>
+            <span class="eyebrow">INTERFACE REVIEW</span>
+            <h2 id="ui-comparison-title">Before and after review</h2>
+            <p>What changed in the payroll workspace, what stayed the same, and why.</p>
+          </div>
+          <button class="icon-button login-info-close" type="button" aria-label="Close UI comparison" data-close-info-dialog>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+          </button>
+        </header>
+        <section class="ui-review-section" aria-labelledby="ui-admin-review-title">
+          <h3 id="ui-admin-review-title">The admin dashboard</h3>
+          <p class="ui-review-intro">The earlier wide-screen layout put workspace links across the top. The updated interface keeps navigation in a left sidebar and makes controls and payslips easier to recognize.</p>
+          <div class="ui-review-shot-grid">
+            <article class="ui-comparison-card ui-comparison-before">
+              <div class="ui-comparison-label"><span>BEFORE</span><h4>Horizontal navigation and flat controls</h4></div>
+              <div class="ui-mini-preview ui-mini-before" role="img" aria-label="Illustration of the earlier horizontal navigation and flat controls">
+                <div class="ui-mini-topnav"><span>PSU</span><span>Dashboard</span><span>Payroll</span><span>Reports</span></div>
+                <div class="ui-mini-panel"><span class="ui-mini-line ui-mini-line-short"></span><span class="ui-mini-line"></span><span class="ui-mini-flat-control">Search or enter details</span><span class="ui-mini-flat-button">Action</span></div>
+              </div>
+              <p class="ui-shot-caption">Earlier wide-screen workspace</p>
+            </article>
+            <article class="ui-comparison-card ui-comparison-after">
+              <div class="ui-comparison-label"><span>AFTER</span><h4>Sidebar and tactile controls</h4></div>
+              <div class="ui-mini-preview ui-mini-after" role="img" aria-label="Illustration of the updated left sidebar, inset field, and raised button">
+                <div class="ui-mini-sidebar"><span>PSU</span><i></i><i></i><i></i></div>
+                <div class="ui-mini-panel"><span class="ui-mini-line ui-mini-line-short"></span><span class="ui-mini-line"></span><span class="ui-mini-inset-control">Search or enter details</span><span class="ui-mini-raised-button">Action</span></div>
+              </div>
+              <p class="ui-shot-caption">Updated payroll workspace</p>
+            </article>
+          </div>
+          <div class="ui-review-table-wrap" role="region" aria-label="Admin dashboard changes" tabindex="0">
+            <table class="ui-review-table">
+              <caption class="sr-only">Admin dashboard before and after changes</caption>
+              <thead><tr><th scope="col">Before</th><th scope="col">After</th><th scope="col">Why it matters</th></tr></thead>
+              <tbody>
+                <tr><td>Navigation spread across the top on wide screens.</td><td>Fixed left sidebar with readable section labels.</td><td>Workspace links stay grouped and easy to scan.</td></tr>
+                <tr><td>Flat buttons and white, flat fields.</td><td>Raised buttons respond on hover; fields have an inset surface and clear focus state.</td><td>Interactive controls are easier to distinguish and use.</td></tr>
+                <tr><td>Standard digital payslip layout.</td><td>Receipt-inspired statement with dashed separators and a highlighted net-pay total.</td><td>The statement reads more like a generated, printable receipt.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section class="ui-review-section" aria-labelledby="ui-login-review-title">
+          <h3 id="ui-login-review-title">The login screen, before and after</h3>
+          <p class="ui-review-intro">The welcome screen already introduced the payroll workspace. The update adds direct links to explain the workflow and the interface changes before someone signs in.</p>
+          <div class="ui-review-shot-grid">
+            <article class="ui-comparison-card ui-comparison-before">
+              <div class="ui-comparison-label"><span>BEFORE</span><h4>Welcome screen without info links</h4></div>
+              <div class="ui-login-preview ui-login-preview-before" role="img" aria-label="Illustration of the welcome screen with only the system name and secure sign-in note in the footer">
+                <strong>PSU Payroll</strong>
+                <span class="ui-login-preview-headline">Your work and pay, in one place.</span>
+                <span class="ui-login-preview-copy">Check time records, view payslips, or manage payroll.</span>
+                <span class="ui-login-preview-footer">PSU Part-Time Staff System <i>Secure sign in</i></span>
+              </div>
+              <p class="ui-shot-caption">The welcome page had no project guide links.</p>
+            </article>
+            <article class="ui-comparison-card ui-comparison-after">
+              <div class="ui-comparison-label"><span>AFTER</span><h4>Workflow and review links added</h4></div>
+              <div class="ui-login-preview ui-login-preview-after" role="img" aria-label="Illustration of the welcome screen with How it works and UI before and after links">
+                <strong>PSU Payroll</strong>
+                <span class="ui-login-preview-headline">Your work and pay, in one place.</span>
+                <span class="ui-login-preview-copy">Check time records, view payslips, or manage payroll.</span>
+                <span class="ui-login-preview-footer">PSU Part-Time Staff System <i>How it works · UI before and after</i></span>
+              </div>
+              <p class="ui-shot-caption">Links open guides without requiring sign-in.</p>
+            </article>
+          </div>
+          <div class="ui-review-table-wrap" role="region" aria-label="Login screen changes" tabindex="0">
+            <table class="ui-review-table">
+              <caption class="sr-only">Login screen before and after changes</caption>
+              <thead><tr><th scope="col">Before</th><th scope="col">After</th><th scope="col">Why it matters</th></tr></thead>
+              <tbody>
+                <tr><td>Footer showed the system name and secure sign-in note.</td><td>Footer also links to “How it works” and “UI before and after”.</td><td>Visitors can learn about the system before entering credentials.</td></tr>
+                <tr><td>Payroll steps and roles were not explained from the welcome screen.</td><td>A four-step workflow explains setup, time import, calculation, and approval.</td><td>Employees and staff can understand who does what.</td></tr>
+                <tr><td>No quick explanation of the visual changes.</td><td>A visual comparison shows the earlier and updated interface.</td><td>The reason for the design changes is visible, not hidden.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <p class="workflow-note">These are interface changes only. Payroll calculations, verified rules, and approval permissions remain unchanged.</p>
+      </div>
+    </dialog>
   </main>
 </body>
 </html>

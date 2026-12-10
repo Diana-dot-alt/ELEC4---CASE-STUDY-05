@@ -80,6 +80,19 @@
     });
   }
 
+  document.querySelectorAll('[data-open-info-dialog]').forEach((button) => {
+    const dialog = document.getElementById(button.dataset.openInfoDialog);
+    if (!dialog) return;
+
+    button.addEventListener('click', () => dialog.showModal());
+    dialog.querySelectorAll('[data-close-info-dialog]').forEach((closeButton) => {
+      closeButton.addEventListener('click', () => dialog.close());
+    });
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+  });
+
   if (password && passwordToggle) {
     passwordToggle.addEventListener('click', () => {
       const showing = password.type === 'password';

@@ -26,6 +26,16 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn(b"Employee management sign in", response.data)
 
+    def test_login_page_has_workflow_and_ui_comparison_dialogs(self):
+        response = self.client.get("/")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"How it works", response.data)
+        self.assertIn(b"UI before and after", response.data)
+        self.assertIn(b"Review and release", response.data)
+        self.assertIn(b"Before and after review", response.data)
+        self.assertIn(b"Why it matters", response.data)
+        self.assertIn(b"Fixed left sidebar with readable section labels", response.data)
+
     @patch("services.holiday_api_service.requests.get")
     def test_holiday_api_connection_failure(self, mock_get):
         import requests
