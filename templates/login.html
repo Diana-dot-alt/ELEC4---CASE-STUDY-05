@@ -4,14 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#243b32">
-  <title>Sign in | PSU Part-Time Payroll</title>
-  <link rel="stylesheet" href="../static/css/style.css">
-  <script src="../static/js/main.js" defer></script>
+  <title>{% if admin_login %}Staff sign in{% else %}Sign in{% endif %} | PSU Part-Time Payroll</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <script src="/static/js/main.js" defer></script>
 </head>
 <body class="login-page">
-  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <a class="skip-link" href="#login-panel">Skip to main content</a>
   <main class="login-flow" id="main-content" tabindex="-1">
-    <div class="login-layout">
+    <div class="login-layout" id="login-panel">
       <section class="login-brand-panel" aria-label="System introduction">
         <a class="brand-lockup brand-lockup-light" href="/" aria-label="PSU Payroll home">
           <span class="brand-mark" aria-hidden="true">P</span>
@@ -26,10 +26,16 @@
           <h1>Payroll work,<br>made clearer.</h1>
           <p>Manage employee records, time entries, and payroll review.</p>
         </div>
-
         <div class="login-panel-footer">
-          <span class="status-dot" aria-hidden="true"></span>
-          Secure payroll workspace
+          <div class="login-panel-status">
+            <span class="status-dot" aria-hidden="true"></span>
+            Secure payroll workspace
+          </div>
+          <nav class="login-project-links" aria-label="Project information">
+            <button type="button" data-open-project-dialog="how-it-works">How it works</button>
+            <span aria-hidden="true">·</span>
+            <button type="button" data-open-project-dialog="ui-before-after">UI before and after</button>
+          </nav>
         </div>
       </section>
 
@@ -44,7 +50,7 @@
         </div>
 
         <div class="login-heading">
-          <span class="eyebrow">WELCOME</span>
+          <span class="eyebrow">{% if admin_login %}STAFF ACCESS{% else %}WELCOME{% endif %}</span>
           <h2>Sign in to your workspace</h2>
           <p>Use your registered email address and password.</p>
         </div>
@@ -54,7 +60,7 @@
           <p><strong>Secure sign in.</strong> Your account credentials are verified by the payroll system.</p>
         </div>
 
-        <form id="login-form" class="login-form">
+        <form id="login-form" class="login-form" data-admin-login="{{ 'true' if admin_login else 'false' }}">
           <label for="email">Email address</label>
           <div class="input-with-icon">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z"/></svg>
@@ -86,9 +92,276 @@
         <p class="form-error" id="login-error" role="alert" hidden></p>
         <p class="login-help">Sign in with the email address and password assigned to your active account.</p>
         <footer class="login-copyright">Pangasinan State University · ELEC4 Python</footer>
+        <nav class="login-project-links mobile-project-links" aria-label="Project information">
+          <button type="button" data-open-project-dialog="how-it-works">How it works</button>
+          <span aria-hidden="true">·</span>
+          <button type="button" data-open-project-dialog="ui-before-after">UI before and after</button>
+        </nav>
       </div>
       </section>
     </div>
   </main>
+  <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+  <dialog class="employee-dialog project-info-dialog" id="how-it-works-dialog" aria-labelledby="how-it-works-title">
+    <div class="employee-dialog-form">
+      <div class="dialog-heading">
+        <div>
+          <span class="eyebrow">HOW IT WORKS</span>
+          <h2 id="how-it-works-title">PSU Part-Time Payroll System Architecture</h2>
+        </div>
+        <button class="icon-button dialog-close" type="button" aria-label="Close How it works" data-close-project-dialog>×</button>
+      </div>
+      <div class="project-dialog-content">
+        <p class="project-arch-intro">
+          PSU Part-Time Payroll manages employee records, imported work shifts, configurable payroll rules,
+          payroll review, and payslips. HR / Payroll Clerks manage the payroll workflow; employees can view
+          only their own portal information and approved payslips.
+        </p>
+
+        <div class="project-arch-legend" aria-label="Implementation status">
+          <span><i class="arch-status arch-status-built" aria-hidden="true"></i><strong>Built</strong> included in this project</span>
+          <span><i class="arch-status arch-status-config" aria-hidden="true"></i><strong>Needs setup</strong> entered by an authorized clerk</span>
+          <span><i class="arch-status arch-status-external" aria-hidden="true"></i><strong>External</strong> calls a third-party service</span>
+        </div>
+
+        <nav class="project-arch-nav" aria-label="How it works sections">
+          <a href="#architecture-layers">Layers</a>
+          <a href="#architecture-setup">Setup and deployment</a>
+          <a href="#architecture-flows">Runtime flows</a>
+          <a href="#architecture-boundaries">Limits and safeguards</a>
+        </nav>
+
+        <section class="project-arch-section" id="architecture-layers">
+          <h3>Layers, from the people using it down to the data</h3>
+          <div class="project-arch-grid">
+            <article class="project-arch-card">
+              <span class="project-arch-kicker">PEOPLE</span>
+              <h4>Two account roles</h4>
+              <p><strong>HR / Payroll Clerk</strong> manages employees, imports time records, configures rates, and works with payroll runs.</p>
+              <p><strong>Employee</strong> views their own profile, time records, and approved payslips.</p>
+              <div class="project-file-tags"><code>users.role</code><code>employee_id</code></div>
+            </article>
+
+            <article class="project-arch-card">
+              <span class="project-arch-kicker">WEB APP</span>
+              <h4>Flask pages and JSON API</h4>
+              <p>A Python Flask application serves the employee sign-in page at <code>/</code>, payroll-clerk sign-in at <code>/admin</code>, role-specific screens, static assets, and JSON endpoints.</p>
+              <div class="project-file-tags"><code>app.py</code><code>templates/</code><code>static/</code><code>/api/…</code></div>
+            </article>
+
+            <article class="project-arch-card">
+              <span class="project-arch-kicker">FRONTEND</span>
+              <h4>HTML, CSS, and JavaScript</h4>
+              <p>Jinja templates render the screens. Plain JavaScript calls the API for employee management, imports, payroll, reports, and portal data.</p>
+              <div class="project-file-tags"><code>templates/login.html</code><code>static/css/style.css</code><code>static/js/main.js</code></div>
+            </article>
+
+            <article class="project-arch-card">
+              <span class="project-arch-kicker">BACKEND</span>
+              <h4>Routes, services, and pipeline</h4>
+              <p>Flask blueprints handle authentication and feature APIs. Services calculate payroll, deductions, payslips, and reports. The CSV pipeline processes time imports in stages.</p>
+              <div class="project-file-tags"><code>routes/</code><code>services/</code><code>pipeline/</code></div>
+            </article>
+
+            <article class="project-arch-card">
+              <span class="project-arch-kicker">DATA</span>
+              <h4>SQLite records and history</h4>
+              <p>The database stores accounts, employees, work shifts, payroll periods and rate sets, calculated payroll snapshots, deductions, imports, audit events, and pipeline logs.</p>
+              <div class="project-file-tags"><code>payroll.db</code><code>database/schema.sql</code><code>database/db.py</code></div>
+            </article>
+
+            <article class="project-arch-card">
+              <span class="project-arch-kicker">EXTERNAL SERVICE</span>
+              <h4>Philippine holiday lookup</h4>
+              <p>The holidays endpoint requests Philippine public holidays from Nager.Date and caches successful yearly responses locally. It is separate from payroll calculation.</p>
+              <div class="project-file-tags"><code>GET /api/holidays/&lt;year&gt;</code><code>Nager.Date</code></div>
+            </article>
+          </div>
+        </section>
+
+        <section class="project-arch-section" id="architecture-setup">
+          <h3>Setup and deployment</h3>
+          <div class="project-arch-callout">
+            <p><strong>Local run</strong> uses Python and the packages in <code>requirements.txt</code>. Start the app with <code>python app.py</code>; by default it listens on port <code>5000</code>.</p>
+            <p><strong>First account</strong> is created by an administrator with <code>flask --app app create-admin</code>. The command prompts for credentials; no sample password is built in.</p>
+            <p><strong>Production hosting</strong> is not configured in this repository. Before deployment, set a private <code>SECRET_KEY</code>, choose persistent storage for SQLite, and serve through a production WSGI server over HTTPS.</p>
+          </div>
+          <div class="project-file-tags"><code>README.md</code><code>requirements.txt</code><code>config.py</code></div>
+        </section>
+
+        <section class="project-arch-section" id="architecture-flows">
+          <h3>Key runtime flows</h3>
+          <div class="project-arch-flow">
+            <h4>A clerk imports time records</h4>
+            <ol>
+              <li>The clerk uploads a CSV with employee number, work date, start and end times, and break minutes.</li>
+              <li>The pipeline acquires the file, validates rows, cleans accepted data, and stores accepted shifts and rejected-row details.</li>
+              <li>The system records import counts and stage results. Importing time does <strong>not</strong> calculate payroll.</li>
+            </ol>
+            <div class="project-file-tags"><code>pipeline/acquire.py</code><code>pipeline/validate.py</code><code>pipeline/clean.py</code><code>pipeline/store.py</code></div>
+          </div>
+
+          <div class="project-arch-flow">
+            <h4>A clerk calculates and reviews payroll</h4>
+            <ol>
+              <li>The clerk selects an open pay period and a rate set that is active, verified, and effective for the full period.</li>
+              <li>The app checks that time records exist and the overtime and deduction rules are verified.</li>
+              <li>It calculates regular pay, overtime pay, deductions, and net pay, then saves a payroll run and calculation snapshot as a draft.</li>
+              <li>The clerk submits the draft for review. A submitted run can be approved or rejected with a reason; an approved run can be reversed.</li>
+            </ol>
+            <div class="project-file-tags"><code>services/payroll_calculator.py</code><code>payroll_runs</code><code>payroll_items</code></div>
+          </div>
+
+          <div class="project-arch-flow">
+            <h4>An employee views an approved payslip</h4>
+            <ol>
+              <li>The employee signs in and opens their employee portal.</li>
+              <li>Session and role checks scope employee data to the signed-in account.</li>
+              <li>Only approved payroll is available as a payslip; authorized users can view or download the PDF.</li>
+            </ol>
+            <div class="project-file-tags"><code>routes/payslip_routes.py</code><code>services/payslip_service.py</code><code>portal/</code></div>
+          </div>
+        </section>
+
+        <section class="project-arch-section" id="architecture-boundaries">
+          <h3>Security, configuration, and limits</h3>
+          <ul class="project-arch-list">
+            <li>Passwords are stored as hashes. Mutating API requests require a session CSRF token; protected routes check authentication and role.</li>
+            <li>Payroll rate sets are not preconfigured. An authorized clerk must enter and verify organization-approved overtime and deduction rules before payroll can run.</li>
+            <li>The holiday API has a local cache; if a request fails and no usable cache exists, the service returns an error with an empty fallback list.</li>
+            <li>The app does not connect to a bank, e-wallet, or payroll disbursement provider. Payroll totals and payslips do not send payments.</li>
+            <li>For real payroll use, verify rates and deductions with qualified payroll and legal personnel, and deploy with production-grade hosting and persistent backups.</li>
+          </ul>
+          <p class="project-arch-footnote">PSU Part-Time Staff Payroll · ELEC4 Python case study · Configure rates only with values authorized by your organization.</p>
+        </section>
+      </div>
+      <div class="dialog-actions">
+        <button class="button button-outline" type="button" data-close-project-dialog>Close</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="employee-dialog project-info-dialog" id="ui-before-after-dialog" aria-labelledby="ui-before-after-title">
+    <div class="employee-dialog-form">
+      <div class="dialog-heading">
+        <div>
+          <span class="eyebrow">UI COMPARISON</span>
+          <h2 id="ui-before-after-title">UI before and after</h2>
+        </div>
+        <button class="icon-button dialog-close" type="button" aria-label="Close UI before and after" data-close-project-dialog>×</button>
+      </div>
+      <div class="project-dialog-content">
+        <p class="ui-review-intro">
+          A review of the earlier frontend demo and the current PSU Part-Time Payroll interface.
+          Before panels are simplified illustrations; After panels use the current screenshots with account emails hidden.
+        </p>
+
+        <nav class="ui-review-nav" aria-label="UI comparison sections">
+          <a href="#ui-dashboard-review">Dashboard</a>
+          <a href="#ui-dashboard-changes">Dashboard changes</a>
+          <a href="#ui-login-review">Login screen</a>
+          <a href="#ui-login-changes">Login changes</a>
+        </nav>
+
+        <section class="ui-review-section" id="ui-dashboard-review">
+          <span class="project-arch-kicker">HR / PAYROLL CLERK WORKSPACE</span>
+          <h3>The dashboard, before and after</h3>
+          <div class="ui-preview-grid">
+            <article class="ui-preview-card">
+              <div class="ui-preview-caption"><span class="ui-preview-marker ui-marker-before"></span><strong>Before: frontend demo</strong></div>
+              <div class="ui-preview-window ui-preview-before">
+                <aside class="ui-preview-sidebar">
+                  <strong>PSU Payroll</strong>
+                  <small>Demo account</small>
+                  <span>Dashboard</span><span>Employees</span><span>Audit logs</span>
+                </aside>
+                <div class="ui-preview-body">
+                  <small>WORKSPACE / DASHBOARD</small>
+                  <strong>Payroll overview</strong>
+                  <div class="ui-preview-stats">
+                    <span>Total employees<b>Sample</b></span>
+                    <span>Payroll this period<b>Sample</b></span>
+                    <span>Pending approvals<b>3</b></span>
+                  </div>
+                  <div class="ui-preview-callout">Needs Office Head review</div>
+                  <div class="ui-preview-action ui-action-inactive">View all · preview only</div>
+                </div>
+              </div>
+            </article>
+
+            <figure class="ui-preview-card ui-actual-dashboard">
+              <div class="ui-preview-caption"><span class="ui-preview-marker ui-marker-after"></span><strong>After: actual current dashboard</strong></div>
+              <img class="ui-actual-dashboard-image" src="/static/images/dashboard-after.png" alt="Actual PSU payroll dashboard showing employee totals, pending approvals, payroll activity, and quick actions. Account email is hidden.">
+              <figcaption class="ui-preview-note">Current dashboard screenshot; account email hidden.</figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <section class="ui-review-section" id="ui-dashboard-changes">
+          <h3>What I changed on the dashboard</h3>
+          <div class="ui-compare-table-wrap">
+            <table class="ui-compare-table">
+              <thead><tr><th>Before</th><th>After</th><th>Why it matters</th></tr></thead>
+              <tbody>
+                <tr><td>Blue / navy styling and externally loaded display fonts</td><td>Forest-green and warm neutral palette with system fonts</td><td>A consistent visual identity without depending on a font CDN.</td></tr>
+                <tr><td>Demo account label and sample dashboard values</td><td>Signed-in account role and metrics loaded from the API</td><td>Workspace figures reflect saved payroll data instead of a static preview.</td></tr>
+                <tr><td>“Needs Office Head review” and an Office Head role</td><td>“Needs payroll review” for the HR / Payroll Clerk workflow</td><td>Labels match the roles that the application actually supports.</td></tr>
+                <tr><td>Several demo actions only showed a “preview-only” message</td><td>Actions open the related employee, payroll, or reports screen</td><td>Controls lead to the task their label describes.</td></tr>
+                <tr><td>Audit logs appeared as a separate dashboard navigation item</td><td>Audit logs are grouped under Reports, alongside payroll reports and pipeline history</td><td>Related reporting and history tools are kept together.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="ui-review-section" id="ui-login-review">
+          <span class="project-arch-kicker">SIGN-IN EXPERIENCE</span>
+          <h3>The login screen, before and after</h3>
+          <div class="ui-preview-grid ui-login-preview-grid">
+            <article class="ui-preview-card">
+              <div class="ui-preview-caption"><span class="ui-preview-marker ui-marker-before"></span><strong>Before: demo sign-in</strong></div>
+              <div class="ui-login-preview ui-login-preview-before">
+                <div class="ui-login-preview-brand">
+                  <strong>PSU Payroll</strong>
+                  <span>Payroll work, made clearer.</span>
+                </div>
+                <div class="ui-login-preview-form">
+                  <strong>Sign in to your workspace</strong>
+                  <span class="ui-login-preview-field">Email address</span>
+                  <span class="ui-login-preview-field">Password</span>
+                  <span class="ui-login-preview-submit">Sign in</span>
+                  <small>Employee view? · Administrator?</small>
+                  <small class="ui-login-preview-warning">Demo submit opened the dashboard directly.</small>
+                </div>
+              </div>
+            </article>
+
+            <figure class="ui-preview-card ui-actual-dashboard">
+              <div class="ui-preview-caption"><span class="ui-preview-marker ui-marker-after"></span><strong>After: current sign-in screen</strong></div>
+              <img class="ui-actual-dashboard-image" src="/static/images/login-after.png" alt="Actual current PSU Payroll sign-in screen. Account email is hidden and the password remains masked.">
+              <figcaption class="ui-preview-note">Current login screenshot; account email hidden.</figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <section class="ui-review-section" id="ui-login-changes">
+          <h3>What I changed on the login screen</h3>
+          <div class="ui-compare-table-wrap">
+            <table class="ui-compare-table">
+              <thead><tr><th>Before</th><th>After</th><th>Why it matters</th></tr></thead>
+              <tbody>
+                <tr><td>Sign-in form navigated straight to the dashboard in the frontend demo</td><td>The API validates credentials and sends each account to its role-appropriate workspace</td><td>Authentication and access control happen before protected pages are opened.</td></tr>
+                <tr><td>Separate employee and administrator entry links</td><td>Shared sign-in page with a staff-only route; the API enforces the role</td><td>Employees and payroll clerks reach the right workspace, and employee accounts cannot use staff access.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="project-arch-footnote">PSU Part-Time Payroll · Comparison based on the earlier frontend demo and the current repository implementation.</p>
+        </section>
+      </div>
+      <div class="dialog-actions">
+        <button class="button button-outline" type="button" data-close-project-dialog>Close</button>
+      </div>
+    </div>
+  </dialog>
 </body>
 </html>

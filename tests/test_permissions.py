@@ -230,15 +230,16 @@ class PermissionTest(unittest.TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertIn("/admin", response.headers["Location"])
 
-    def test_universal_login_accepts_employee_and_hr_accounts(self):
+    def test_staff_login_rejects_employee_and_accepts_hr_account(self):
         csrf = self.client.get("/api/me").get_json()["csrf_token"]
         employee = self.client.post(
             "/api/login",
             json={"email": "employee1@company.test", "password": TEST_PASSWORD, "admin_login": True},
             headers={"X-CSRF-Token": csrf},
         )
-        self.assertEqual(employee.status_code, 200)
-        self.assertEqual(employee.get_json()["user"]["role"], "employee")
+        self.assertEqual(employee.status_code, 403)
+        self.assertEqual(employee.get_json()["error"], "This account cannot access employee management")
+        self.assertIsNone(self.client.get("/api/me").get_json()["user"])
 
         csrf = self.client.get("/api/me").get_json()["csrf_token"]
         hr = self.client.post(

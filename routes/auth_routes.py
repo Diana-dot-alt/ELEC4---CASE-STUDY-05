@@ -130,6 +130,10 @@ def login():
         audit(db, "login_failed", details=f"Email: {email}")
         return json_error("Invalid email or password", 401)
 
+    if data.get("admin_login") and user["role"] != "payroll_clerk":
+        audit(db, "login_denied", details=f"Admin login attempted by {email}")
+        return json_error("This account cannot access employee management", 403)
+
     session.clear()
     session["csrf_token"] = secrets.token_hex(32)
     session.permanent = str((request.get_json(silent=True) or {}).get("remember", False)).lower() == "true"

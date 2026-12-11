@@ -87,11 +87,15 @@ def create_app(test_config=None):
 
     @app.get("/")
     def login_page():
-        return render_template("login.html")
+        return render_template("login.html", admin_login=False)
 
     @app.get("/admin")
     def admin_login_page():
-        return redirect("/")
+        if session.get("user_id"):
+            if session.get("role") == "payroll_clerk":
+                return redirect("/employees/index.html")
+            return redirect("/dashboard.html")
+        return render_template("login.html", admin_login=True)
 
     @app.get("/dashboard.html")
     def dashboard_page():

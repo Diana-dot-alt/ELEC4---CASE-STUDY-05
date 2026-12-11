@@ -67,6 +67,21 @@
     });
   }
 
+  document.querySelectorAll('[data-open-project-dialog]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const dialogId = button.dataset.openProjectDialog;
+      const dialog = document.querySelector(`#${dialogId}-dialog`);
+      if (dialog && typeof dialog.showModal === 'function') dialog.showModal();
+    });
+  });
+
+  document.querySelectorAll('[data-close-project-dialog]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const dialog = button.closest('dialog');
+      if (dialog?.open) dialog.close();
+    });
+  });
+
   if (loginForm) {
     loginForm.addEventListener('submit', async (event) => {
       event.preventDefault();
@@ -84,10 +99,15 @@
             email: document.querySelector('#email').value,
             password: document.querySelector('#password').value,
             remember: document.querySelector('#remember-me')?.checked || false,
+            admin_login: loginForm.dataset.adminLogin === 'true',
           }),
         });
         csrfToken = data.csrf_token;
-        window.location.href = data.user.role === 'employee' ? '/portal/index.html' : '/dashboard.html';
+        window.location.href = loginForm.dataset.adminLogin === 'true'
+          ? '/employees/index.html'
+          : data.user.role === 'employee'
+            ? '/portal/index.html'
+            : '/dashboard.html';
       } catch (error) {
         loginError.textContent = error.message;
         loginError.hidden = false;
