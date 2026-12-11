@@ -23,14 +23,22 @@
 
   window.payrollApi = { apiFetch, getCsrfToken: () => csrfToken };
 
+  const isProtectedPage = !!document.querySelector('.profile-button') && !document.querySelector('#login-form');
+
   apiFetch('/api/me')
     .then((data) => {
       csrfToken = data?.csrf_token || '';
-      if (!data.user) return;
+      if (!data.user) {
+        if (isProtectedPage) window.location.replace('/');
+        return;
+      }
       const roleLabels = { payroll_clerk: 'Payroll Clerk', office_head: 'Office Head', employee: 'Employee' };
       const accountName = data.employee?.full_name || data.user.username || data.user.email;
       document.querySelectorAll('.profile-copy strong').forEach((element) => {
         element.textContent = accountName;
+      });
+      document.querySelectorAll('.profile-menu-name').forEach((element) => {
+        element.textContent = data.user.email || accountName;
       });
       document.querySelectorAll('.profile-copy small').forEach((element) => {
         element.textContent = roleLabels[data.user.role] || 'Account';
@@ -42,14 +50,19 @@
     })
     .catch((error) => showToast(error.message));
 
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted && isProtectedPage) window.location.reload();
+  });
+
   document.querySelectorAll('[data-logout]').forEach((control) => {
     control.addEventListener('click', async (event) => {
       event.preventDefault();
       try {
         await apiFetch('/api/logout', { method: 'POST' });
-        window.location.assign('/');
       } catch (error) {
-        showToast(error.message);
+        // session already gone; still leave the page
+      } finally {
+        window.location.replace('/');
       }
     });
   });

@@ -2,7 +2,7 @@ import os
 import re
 
 import click
-from flask import Flask, jsonify, redirect, render_template, session
+from flask import Flask, jsonify, redirect, render_template, request, session
 from werkzeug.security import generate_password_hash
 
 from config import Config
@@ -34,6 +34,12 @@ def create_app(test_config=None):
         if "csrf_token" not in session:
             import secrets
             session["csrf_token"] = secrets.token_hex(32)
+
+    @app.after_request
+    def no_store(response):
+        if response.mimetype == "text/html" or request.path.startswith("/api/"):
+            response.headers["Cache-Control"] = "no-store"
+        return response
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(employee_bp)
