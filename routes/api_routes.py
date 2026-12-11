@@ -13,6 +13,7 @@ api_bp = Blueprint("api", __name__, url_prefix="/api")
 
 @api_bp.get("/dashboard")
 @login_required
+@role_required("payroll_clerk")
 def dashboard():
     db = get_db()
     total_employees = db.execute("SELECT COUNT(*) FROM employees").fetchone()[0]
@@ -40,7 +41,7 @@ def dashboard():
 
 @api_bp.get("/payroll-config")
 @login_required
-@role_required("payroll_clerk", "office_head")
+@role_required("payroll_clerk")
 def get_config():
     db = get_db()
     sets = db.execute("SELECT * FROM payroll_rate_sets ORDER BY effective_from DESC").fetchall()
@@ -152,7 +153,7 @@ def create_config():
 
 @api_bp.post("/payroll-config/<int:rate_set_id>/verify")
 @login_required
-@role_required("payroll_clerk", "office_head")
+@role_required("payroll_clerk")
 @csrf_required
 def verify_config(rate_set_id):
     db = get_db()
@@ -184,7 +185,7 @@ def verify_config(rate_set_id):
 
 @api_bp.get("/payroll-periods")
 @login_required
-@role_required("payroll_clerk", "office_head")
+@role_required("payroll_clerk")
 def list_payroll_periods():
     rows = get_db().execute(
         "SELECT * FROM payroll_periods ORDER BY start_date DESC"
@@ -224,6 +225,7 @@ def create_payroll_period():
 
 @api_bp.get("/pipeline/runs")
 @login_required
+@role_required("payroll_clerk")
 def pipeline_runs():
     db = get_db()
     runs = db.execute("SELECT * FROM pipeline_runs ORDER BY id DESC").fetchall()
@@ -232,6 +234,7 @@ def pipeline_runs():
 
 @api_bp.get("/pipeline/runs/<int:run_id>")
 @login_required
+@role_required("payroll_clerk")
 def pipeline_run(run_id):
     db = get_db()
     run = db.execute("SELECT * FROM pipeline_runs WHERE id=?", (run_id,)).fetchone()

@@ -52,11 +52,11 @@ def create_app(test_config=None):
 
     @app.cli.command("create-admin")
     def create_admin():
-        """Create the first Payroll Clerk account for system administration."""
+        """Create the first HR / Payroll Clerk account for system administration."""
         db = get_db()
         if db.execute("SELECT COUNT(*) FROM users WHERE role='payroll_clerk'").fetchone()[0]:
             raise click.ClickException(
-                "A Payroll Clerk account already exists. Ask an existing administrator to create accounts."
+                "An HR / Payroll Clerk account already exists. Ask an existing administrator to create accounts."
             )
         email = click.prompt("Administrator email").strip().lower()
         if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
@@ -70,35 +70,7 @@ def create_app(test_config=None):
             (email, email, generate_password_hash(password)),
         )
         db.commit()
-        click.echo("Administrator account created.")
-
-    @app.cli.command("create-office-head")
-    def create_office_head():
-        """Create an Office Head account using a hidden password prompt."""
-        db = get_db()
-        email = click.prompt("Office Head email").strip().lower()
-        if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
-            raise click.ClickException("Enter a valid email address.")
-        if db.execute(
-            "SELECT 1 FROM users WHERE LOWER(email)=? OR LOWER(username)=?",
-            (email, email),
-        ).fetchone():
-            raise click.ClickException("An account already uses this email address.")
-        password = click.prompt("Password", hide_input=True, confirmation_prompt=True)
-        if len(password) < 12 or len(password) > 128:
-            raise click.ClickException("Password must contain 12 to 128 characters.")
-        cursor = db.execute(
-            """INSERT INTO users (username, email, password_hash, role)
-               VALUES (?, ?, ?, 'office_head')""",
-            (email, email, generate_password_hash(password)),
-        )
-        db.execute(
-            """INSERT INTO audit_logs (action, entity_type, entity_id, details)
-               VALUES ('office_head_created_via_cli', 'user', ?, ?)""",
-            (cursor.lastrowid, f"Created Office Head account for {email}"),
-        )
-        db.commit()
-        click.echo("Office Head account created.")
+        click.echo("HR / Payroll Clerk account created.")
 
     def require_page_role(*roles):
         if not session.get("user_id"):
@@ -115,6 +87,12 @@ def create_app(test_config=None):
             return redirect(target)
         return None
 
+    def render_employee_portal(section):
+        denied = require_page_role("employee")
+        if denied:
+            return denied
+        return render_template("portal/index.html", active_section=section)
+
     @app.get("/")
     def login_page():
         return render_template("login.html", admin_login=False)
@@ -129,7 +107,7 @@ def create_app(test_config=None):
 
     @app.get("/dashboard.html")
     def dashboard_page():
-        denied = require_page_role("payroll_clerk", "office_head")
+        denied = require_page_role("payroll_clerk")
         if denied:
             return denied
         return render_template("dashboard.html")
@@ -151,14 +129,14 @@ def create_app(test_config=None):
 
     @app.get("/time_records/index.html")
     def time_records_page():
-        denied = require_page_role("payroll_clerk", "office_head")
+        denied = require_page_role("payroll_clerk")
         if denied:
             return denied
         return render_template("time_records/index.html")
 
     @app.get("/rates/index.html")
     def rates_page():
-        denied = require_page_role("payroll_clerk", "office_head")
+        denied = require_page_role("payroll_clerk")
         if denied:
             return denied
         return render_template("rates/index.html")
@@ -172,52 +150,40 @@ def create_app(test_config=None):
 
     @app.get("/payroll/review.html")
     def review_page():
-        denied = require_page_role("payroll_clerk", "office_head")
+        denied = require_page_role("payroll_clerk")
         if denied:
             return denied
         return render_template("payroll/review.html")
 
     @app.get("/payroll/payslips.html")
     def payslips_page():
-        denied = require_page_role("payroll_clerk", "office_head")
+        denied = require_page_role("payroll_clerk")
         if denied:
             return denied
         return render_template("payroll/payslips.html")
 
     @app.get("/reports/index.html")
     def reports_page():
-        denied = require_page_role("payroll_clerk", "office_head")
+        denied = require_page_role("payroll_clerk")
         if denied:
             return denied
         return render_template("reports/index.html")
 
     @app.get("/portal/index.html")
     def portal_page():
-        denied = require_page_role("employee")
-        if denied:
-            return denied
-        return render_template("portal/index.html")
+        return render_employee_portal("overview")
 
     @app.get("/portal/time-records.html")
     def portal_time_records_page():
-        denied = require_page_role("employee")
-        if denied:
-            return denied
-        return render_template("portal/time_records.html")
+        return render_employee_portal("time-records")
 
     @app.get("/portal/payslips.html")
     def portal_payslips_page():
-        denied = require_page_role("employee")
-        if denied:
-            return denied
-        return render_template("portal/payslips.html")
+        return render_employee_portal("payslips")
 
     @app.get("/portal/profile.html")
     def portal_profile_page():
-        denied = require_page_role("employee")
-        if denied:
-            return denied
-        return render_template("portal/profile.html")
+        return render_employee_portal("profile")
 
     @app.errorhandler(404)
     def not_found(error):

@@ -19,7 +19,6 @@ class PayoutTests(unittest.TestCase):
         })
         employee = create_employee(self.app, "E-1", "Juan Cruz", "juan@example.com")
         clerk = create_account(self.app, "clerk", "clerk@example.com", "payroll_clerk")
-        create_account(self.app, "head", "head@example.com", "office_head")
         create_account(self.app, "e-1", "juan@example.com", "employee", employee)
         with self.app.app_context():
             db = get_db()
@@ -73,9 +72,13 @@ class PayoutTests(unittest.TestCase):
         self.assertEqual(self.pay(client, headers, self.items[0]).status_code, 201)
 
     def test_only_clerk_can_pay(self):
-        for email in ("head@example.com", "juan@example.com"):
-            client, headers = self.login(email)
-            self.assertEqual(self.pay(client, headers, self.items[0]).status_code, 403)
+        client, headers = self.login("juan@example.com")
+        self.assertEqual(self.pay(client, headers, self.items[0]).status_code, 403)
+
+        anonymous = self.app.test_client()
+        token = anonymous.get("/api/me").get_json()["csrf_token"]
+        response = self.pay(anonymous, {"X-CSRF-Token": token}, self.items[0])
+        self.assertEqual(response.status_code, 401)
 
     def test_timeout_retry_reuses_reference(self):
         client, headers = self.login("clerk@example.com")
@@ -103,9 +106,8 @@ class PayoutTests(unittest.TestCase):
     def test_paid_run_cannot_be_reversed(self, _create):
         client, headers = self.login("clerk@example.com")
         self.pay(client, headers, self.items[0])
-        head, head_headers = self.login("head@example.com")
-        self.assertEqual(head.post("/api/payroll-runs/1/reverse", headers=head_headers).status_code, 409)
-        self.assertEqual(head.post("/api/payroll-runs/2/reverse", headers=head_headers).status_code, 200)
+        self.assertEqual(client.post("/api/payroll-runs/1/reverse", headers=headers).status_code, 409)
+        self.assertEqual(client.post("/api/payroll-runs/2/reverse", headers=headers).status_code, 200)
 
     def test_employee_portal_pages(self):
         client, _ = self.login("juan@example.com")

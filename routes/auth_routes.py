@@ -1,7 +1,7 @@
 import secrets
 
 from flask import Blueprint, jsonify, request, session
-from werkzeug.security import check_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
 
 from database.db import get_db
 
@@ -153,6 +153,47 @@ def login():
             "employee_id": user["employee_id"],
         },
     })
+
+
+@auth_bp.post("/account/password")
+@login_required
+@csrf_required
+def change_password():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return json_error("A valid JSON request is required", 400)
+
+    current_password = data.get("current_password")
+    new_password = data.get("new_password")
+    confirm_password = data.get("confirm_password")
+    if not all(isinstance(value, str) for value in (current_password, new_password, confirm_password)):
+        return json_error("Current password, new password, and confirmation are required", 400)
+    if not current_password or not new_password or not confirm_password:
+        return json_error("Current password, new password, and confirmation are required", 400)
+    if len(new_password) < 12 or len(new_password) > 128:
+        return json_error("New password must be between 12 and 128 characters", 400)
+    if new_password != confirm_password:
+        return json_error("New password and confirmation do not match", 400)
+    if new_password == current_password:
+        return json_error("New password must be different from the current password", 400)
+
+    db = get_db()
+    user = db.execute(
+        "SELECT password_hash FROM users WHERE id = ? AND is_active = 1",
+        (session["user_id"],),
+    ).fetchone()
+    if not user:
+        session.clear()
+        return json_error("Authentication required", 401)
+    if not check_password_hash(user["password_hash"], current_password):
+        return json_error("Current password is incorrect", 400)
+
+    db.execute(
+        "UPDATE users SET password_hash = ? WHERE id = ?",
+        (generate_password_hash(new_password), session["user_id"]),
+    )
+    audit(db, "password_changed", "user", session["user_id"])
+    return jsonify({"success": True, "message": "Password updated successfully"})
 
 
 @auth_bp.post("/logout")

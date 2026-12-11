@@ -35,7 +35,7 @@ def list_time_records():
                ORDER BY tr.work_date DESC, tr.id DESC LIMIT 500""",
             (session["employee_id"],),
         ).fetchall()
-    elif session["role"] in ("payroll_clerk", "office_head"):
+    elif session["role"] == "payroll_clerk":
         rows = db.execute(
             """SELECT tr.*, e.employee_number, e.full_name
                FROM time_records tr
@@ -178,7 +178,7 @@ def import_time_records():
 
 @time_record_bp.get("/imports")
 @login_required
-@role_required("payroll_clerk", "office_head")
+@role_required("payroll_clerk")
 def list_imports():
     db = get_db()
     rows = db.execute("SELECT * FROM csv_imports ORDER BY id DESC").fetchall()

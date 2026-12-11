@@ -12,7 +12,7 @@ report_bp = Blueprint("reports", __name__, url_prefix="/api/reports")
 
 @report_bp.get("/payroll-register")
 @login_required
-@role_required("payroll_clerk", "office_head")
+@role_required("payroll_clerk")
 def payroll_register():
     db = get_db()
     run_id = request.args.get("run_id", type=int)
@@ -52,7 +52,7 @@ def payroll_register():
 
 @report_bp.get("/audit-logs")
 @login_required
-@role_required("payroll_clerk", "office_head")
+@role_required("payroll_clerk")
 def audit_logs():
     db = get_db()
     rows = db.execute(
