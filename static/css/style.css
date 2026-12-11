@@ -2318,3 +2318,77 @@ textarea:focus {
 .portal-request-form select { width: 100%; padding: 9px 10px; border: 1px solid #e1e6ee; border-radius: 5px; background: #fff; font: inherit; }
 .portal-request-form [disabled] { opacity: .6; cursor: not-allowed; }
 .payslip-list-table .review-open-button + .review-open-button { margin-left: 6px; }
+
+/* ---- Payroll clerk: payment status badges ---- */
+.pay-badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.pay-badge > span { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.pay-badge-paid { background: #e6f4ea; color: #2f7d4f; }
+.pay-badge-processing { background: #e8f0fb; color: #3a64a8; }
+.pay-badge-warn { background: #fdf3df; color: #98691a; }
+.pay-badge-failed { background: #fdeceb; color: #b3402f; }
+.pay-badge-none { background: #f0f1ee; color: #6d776f; }
+.payslip-list-table .pay-badge { font-size: 11px; }
+.payslip-list-table .payslip-actions { display: flex; gap: 6px; align-items: center; }
+.review-pay-button { border-color: #2f6b4d; background: #2f6b4d; color: #fff; }
+.review-pay-button:hover { border-color: #265a40; background: #265a40; }
+
+/* ---- Payroll clerk: Pay salary dialog ---- */
+#payout-dialog { width: min(480px, calc(100vw - 28px)); max-width: 480px; }
+#payout-dialog .portal-request-form { gap: 14px; padding: 22px; }
+#payout-dialog .dialog-heading h2 { font-size: 20px; }
+#payout-dialog .dialog-heading p { margin-top: 5px; color: #4d5e52; font-size: 15px; font-weight: 600; }
+#payout-dialog .form-field { gap: 7px; color: #3f4f44; font-size: 12px; font-weight: 600; }
+#payout-dialog .form-field > select,
+#payout-dialog .form-field > input { height: 42px; padding: 0 12px; border: 1px solid #cfd8d1; border-radius: 7px; background: #fff; color: #243b32; font-size: 14px; font-weight: 500; }
+#payout-dialog .form-field > input::placeholder { color: #9aa59d; }
+#payout-dialog .form-field > select:disabled,
+#payout-dialog .form-field > input:disabled { opacity: 1; border-color: #e3e8e4; background: #f3f5f2; color: #4d5e52; -webkit-text-fill-color: #4d5e52; cursor: not-allowed; }
+#payout-dialog .dialog-actions { gap: 8px; padding-top: 16px; }
+#payout-dialog .dialog-actions .button { min-height: 40px; padding: 0 16px; font-size: 13px; }
+#payout-dialog .dialog-actions .button:disabled { opacity: .55; cursor: not-allowed; }
+
+.payout-notice { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid #e3e8e4; border-radius: 9px; background: #f7f8f5; color: #3f4f44; font-size: 13px; line-height: 1.5; }
+.payout-notice-test { border-color: #efe0bd; background: #fffaf0; }
+.payout-notice-live { border-color: #efc4be; background: #fff4f2; }
+.payout-notice-demo { border-color: #cfdcf0; background: #f3f7fd; }
+.payout-notice-off { border-color: #efc4be; background: #fff4f2; }
+.payout-notice-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.payout-mode-chip { padding: 3px 8px; border-radius: 4px; background: rgba(36,59,50,.09); color: #3f4f44; font-size: 10px; font-weight: 700; letter-spacing: .8px; }
+.payout-notice-text { color: #243b32; font-size: 13px; font-weight: 600; }
+.payout-notice-reason { padding: 8px 10px; border-radius: 6px; background: rgba(179,64,47,.08); color: #8f3326; font-size: 12px; word-break: break-word; }
+.payout-notice-sub { color: #7a857d; font-size: 11px; }
+
+/* ---- Toasts ---- */
+.toast { font-size: 13px; border-left: 4px solid #8aa191; }
+.toast-success { border-left-color: #2f7d4f; }
+.toast-error { border-left-color: #b3402f; color: #7a2b20; }
+
+/* ---- Dashboard: Payroll summary card ---- */
+.summary-panel .chart-total { padding-bottom: 14px; }
+.summary-panel .chart-total strong { font-size: 26px; }
+.summary-panel .chart-total span { font-size: 12px; }
+#dashboard-chart-empty { margin: 0 17px; padding: 14px 0 18px; border-top: 1px solid #edf0f5; color: #5f6d63; font-size: 12px; line-height: 1.5; }
+
+/* ---- Rate configuration: View opens a popup ---- */
+.rate-details-dialog { width: min(680px, calc(100vw - 28px)); max-width: 680px; max-height: 90vh; padding: 0; overflow: auto; border: 1px solid #e2e8e3; border-radius: 12px; background: #fffefa; color: #29372f; box-shadow: 0 24px 70px rgba(13, 30, 21, .3); }
+.rate-details-dialog::backdrop { background: rgba(15, 32, 23, .55); backdrop-filter: blur(2px); }
+.rate-details-dialog-body { display: grid; gap: 16px; padding: 22px; }
+.rate-details-dialog .dialog-heading { align-items: flex-start; }
+.rate-details-dialog .dialog-heading h2 { margin: 6px 0 4px; color: #243b32; font-size: 19px; }
+.rate-details-dialog .dialog-heading p { margin: 0; color: #5f6d63; font-size: 13px; }
+.rate-details-dialog .dialog-heading .eyebrow { font-size: 10px; }
+.rate-details-head-actions { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; }
+.rate-details-dialog .rate-detail-status { font-size: 12px; padding: 6px 10px; }
+.rate-details-dialog .rate-rule-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.rate-details-dialog .rate-rule-card h3 { font-size: 14px; }
+.rate-details-dialog .rate-rule-value { font-size: 22px; }
+.rate-details-dialog .rate-rule-method { font-size: 12px; }
+.rate-details-dialog .rate-rule-limits { font-size: 12px; }
+.rate-details-dialog .rate-rule-limits strong { font-size: 13px; }
+.rate-details-dialog .overtime-detail { margin-top: 0; padding: 14px; }
+.rate-details-dialog .overtime-detail-icon svg { width: 18px; height: 18px; }
+.rate-details-dialog .overtime-detail-copy strong { font-size: 13px; }
+.rate-details-dialog .overtime-detail-copy small { font-size: 12px; }
+.rate-details-dialog .overtime-detail-value { font-size: 20px; }
+.rate-details-dialog .dialog-actions .button { min-height: 40px; padding: 0 18px; font-size: 13px; }
+@media (max-width: 520px) { .rate-details-dialog .rate-rule-grid { grid-template-columns: 1fr; } }

@@ -581,6 +581,30 @@
     const form = document.querySelector('#rate-form');
     if (!tableBody || !dialog || !form) return;
 
+    // The details open in a popup. If the page still has the old panel under the table,
+    // replace it with the popup so the page works without a template change.
+    let detailsDialog = document.querySelector('#rate-details-dialog');
+    if (!detailsDialog) {
+      document.querySelector('.rate-details-panel')?.remove();
+      document.body.insertAdjacentHTML('beforeend', `<dialog class="rate-details-dialog" id="rate-details-dialog" aria-labelledby="rate-details-title">
+        <div class="rate-details-dialog-body">
+          <div class="dialog-heading">
+            <div>
+              <span class="eyebrow">RATE SET DETAILS</span>
+              <h2 id="rate-details-title">Rate details</h2>
+              <p id="rate-details-subtitle">Select a rate set to view its configured rules.</p>
+            </div>
+            <div class="rate-details-head-actions">
+              <span class="status-badge rate-detail-status" id="rate-detail-status"><span></span>Active</span>
+              <button class="icon-button dialog-close" type="button" aria-label="Close details" data-close-rate-details>×</button>
+            </div>
+          </div>
+          <div class="rate-rule-grid" id="rate-rule-grid"></div>
+          <div class="overtime-detail" id="overtime-detail"></div>
+        </div>
+      </dialog>`);
+      detailsDialog = document.querySelector('#rate-details-dialog');
+    }
     const errorMessage = document.querySelector('#rate-form-error');
     const ruleRows = document.querySelector('#deduction-rule-form-rows');
     const fields = {
@@ -604,7 +628,7 @@
     const statusClass = (status) => `rate-status-${status.toLocaleLowerCase()}`;
     const formatRuleValue = (rule) => rule.calculation_method === 'percent'
       ? `${moneyFormat.format(Number(rule.value))}%`
-      : `?${moneyFormat.format(Number(rule.value))}`;
+      : `₱${moneyFormat.format(Number(rule.value))}`;
 
     const renderDetails = () => {
       const selected = rateSets.find((item) => item.id === selectedSetId);
@@ -627,20 +651,20 @@
       statusBadge.className = `status-badge rate-detail-status ${statusClass(selected.status)}`;
       statusBadge.innerHTML = `<span></span>${escapeHtml(selected.status)}`;
       title.textContent = selected.name;
-      subtitle.textContent = `Effective ${formatDate(selected.effective_from)} ? ${formatDate(selected.effective_to)}.`;
+      subtitle.textContent = `Effective ${formatDate(selected.effective_from)} – ${formatDate(selected.effective_to)}.`;
       grid.innerHTML = selected.deduction_rules.map((rule) => `<article class="rate-rule-card">
         <h3>${escapeHtml(rule.name)} <small>(${escapeHtml(rule.code)})</small></h3>
         <div class="rate-rule-value">${escapeHtml(formatRuleValue(rule))}</div>
         <div class="rate-rule-method">${rule.calculation_method === 'percent' ? 'Percentage' : 'Fixed amount'}</div>
         <div class="rate-rule-limits">
-          <span>Threshold<strong>?${moneyFormat.format(Number(rule.threshold))}</strong></span>
-          <span>Cap<strong>${rule.cap === null ? 'None' : `?${moneyFormat.format(Number(rule.cap))}`}</strong></span>
+          <span>Threshold<strong>₱${moneyFormat.format(Number(rule.threshold))}</strong></span>
+          <span>Cap<strong>${rule.cap === null ? 'None' : `₱${moneyFormat.format(Number(rule.cap))}`}</strong></span>
         </div>
       </article>`).join('');
       overtimeDetail.innerHTML = overtime
-        ? `<span class="overtime-detail-icon" aria-hidden="true">?</span>
+        ? `<span class="overtime-detail-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
           <span class="overtime-detail-copy"><strong>Overtime rule</strong><small>Threshold: ${escapeHtml(overtime.threshold_hours)} hours</small></span>
-          <span class="overtime-detail-value">${moneyFormat.format(Number(overtime.multiplier))}?</span>`
+          <span class="overtime-detail-value">${moneyFormat.format(Number(overtime.multiplier))}×</span>`
         : '<p>No overtime rule is configured.</p>';
     };
 
@@ -659,7 +683,7 @@
           : '';
         return `<tr class="${selectedClass}">
           <td><span class="rate-set-name-cell"><strong>${escapeHtml(item.name)}</strong><small>${item.deduction_rules.length} deduction rule${item.deduction_rules.length === 1 ? '' : 's'}</small></span></td>
-          <td class="rate-period-cell">${escapeHtml(formatDate(item.effective_from))} ? ${escapeHtml(formatDate(item.effective_to))}</td>
+          <td class="rate-period-cell">${escapeHtml(formatDate(item.effective_from))} – ${escapeHtml(formatDate(item.effective_to))}</td>
           <td><span class="rate-rule-count">${item.deduction_rules.length} deduction rules + overtime</span></td>
           <td><span class="rate-set-status ${statusClass(item.status)}"><span></span>${escapeHtml(item.status)}</span></td>
           <td><span class="rate-row-actions">
@@ -678,7 +702,7 @@
         ]);
         rateSets = config.rate_sets;
         isOfficeHead = me.user?.role === 'office_head';
-        if (!rateSets.some((item) => item.id === selectedSetId)) selectedSetId = rateSets[0]?.id || null;
+        if (!rateSets.some((item) => item.id === selectedSetId)) selectedSetId = null;
         renderRateSets();
         return true;
       } catch (error) {
@@ -760,7 +784,7 @@
             deductions,
           }),
         });
-        selectedSetId = result.rate_set.id;
+        selectedSetId = null;
         if (!await loadRateSets()) return;
         if (dialog.open) dialog.close();
         resetForm();
@@ -771,11 +795,25 @@
       }
     });
 
+    if (detailsDialog) {
+      detailsDialog.querySelectorAll('[data-close-rate-details]').forEach((button) => {
+        button.addEventListener('click', () => detailsDialog.close());
+      });
+      detailsDialog.addEventListener('click', (event) => {
+        if (event.target === detailsDialog) detailsDialog.close();
+      });
+      detailsDialog.addEventListener('close', () => {
+        selectedSetId = null;
+        renderRateSets();
+      });
+    }
+
     tableBody.addEventListener('click', async (event) => {
       const selectButton = event.target.closest('[data-select-rate]');
       if (selectButton) {
         selectedSetId = Number(selectButton.dataset.selectRate);
         renderRateSets();
+        if (detailsDialog && !detailsDialog.open) detailsDialog.showModal();
         return;
       }
       const verifyButton = event.target.closest('[data-verify-rate]');
@@ -1281,7 +1319,7 @@
         rateSets = configData.rate_sets;
         timeRecords = recordData.time_records;
         periodSelect.innerHTML = '<option value="">Select a payroll period</option>' + periods.map((item) =>
-          `<option value="${item.id}">${escapeHtml(item.name)} (${escapeHtml(item.start_date)} ? ${escapeHtml(item.end_date)})</option>`
+          `<option value="${item.id}">${escapeHtml(item.name)} (${escapeHtml(item.start_date)} – ${escapeHtml(item.end_date)})</option>`
         ).join('');
         updateInputs();
       } catch (error) {
@@ -1360,7 +1398,7 @@
         summary.gross.textContent = moneyFormat.format(Number(run.total_gross));
         summary.deductions.textContent = moneyFormat.format(Number(run.total_deductions));
         summary.net.textContent = moneyFormat.format(Number(run.total_net));
-        summary.caption.textContent = `${run.period_name} ? ${run.run_number}`;
+        summary.caption.textContent = `${run.period_name} · ${run.run_number}`;
         summary.resultStatus.textContent = `Saved as ${run.status}. Submit the run for Office Head review.`;
         tableFooter.hidden = true;
         tableFooter.innerHTML = '';
@@ -1480,8 +1518,8 @@
         const response = await window.payrollApi.apiFetch(`/api/payroll-runs/${run.id}`);
         const details = response.payroll_run;
         document.querySelector('#review-dialog-title').textContent = details.run_number;
-        document.querySelector('#review-dialog-subtitle').textContent = `${details.items.length} employees ? ${details.status}`;
-        document.querySelector('#review-detail-period').textContent = `${details.period_name} (${details.start_date} ? ${details.end_date})`;
+        document.querySelector('#review-dialog-subtitle').textContent = `${details.items.length} employees · ${details.status}`;
+        document.querySelector('#review-detail-period').textContent = `${details.period_name} (${details.start_date} – ${details.end_date})`;
         document.querySelector('#review-detail-preparer').textContent = details.created_by_username;
         document.querySelector('#review-detail-rates').textContent = details.rate_set_name;
         document.querySelector('#review-detail-status').textContent = statusLabel(details.status);
@@ -1638,9 +1676,12 @@
         <td class="payroll-numeric">${moneyFormat.format(Number(item.gross_pay))}</td>
         <td class="payroll-numeric payroll-emphasis">${moneyFormat.format(Number(item.net_pay))}</td>
         <td><span class="review-status review-status-approved"><span></span>Approved</span></td>
-        <td>${payoutLabel(item.payout_status)}</td>
-        <td><button class="review-open-button" type="button" data-open-payslip="${item.id}">View</button>${canPay
-          ? `<button class="review-open-button" type="button" data-pay-payslip="${item.id}">Pay</button>` : ''}</td>
+        <td>${payoutBadge(item.payout_status)}</td>
+        <td class="payslip-actions"><button class="review-open-button" type="button" data-open-payslip="${item.id}">View</button>${canPay
+          ? `<button class="review-open-button review-pay-button" type="button" data-pay-payslip="${item.id}">${
+            ['Paid', 'Paid (demo)'].includes(payoutLabel(item.payout_status)) ? 'Details'
+              : ['Processing', 'Needs checking'].includes(payoutLabel(item.payout_status)) ? 'Status' : 'Pay'
+          }</button>` : ''}</td>
       </tr>`).join('');
       document.querySelector('#payslip-empty-state').hidden = visible.length > 0;
       document.querySelector('#payslip-visible-count').textContent = String(visible.length);
@@ -1652,7 +1693,7 @@
       const totalHours = run.items.reduce((sum, item) => sum + Number(item.regular_hours) + Number(item.overtime_hours), 0);
       document.querySelector('#register-run-id').textContent = run.run_number;
       document.querySelector('#register-period').textContent = run.period_name;
-      document.querySelector('#register-row-count').textContent = `${run.items.length} employees ? ${hoursFormat.format(totalHours)} hours`;
+      document.querySelector('#register-row-count').textContent = `${run.items.length} employees · ${hoursFormat.format(totalHours)} hours`;
       registerBody.innerHTML = run.items.map((item) => `<tr>
         <td><span class="payroll-person-copy"><strong>${escapeHtml(item.full_name)}</strong><small>${escapeHtml(item.employee_number)}</small></span></td>
         <td class="payroll-numeric">${hoursFormat.format(Number(item.regular_hours))}</td>
@@ -1698,7 +1739,7 @@
         runs = runData.payroll_runs.filter((run) => run.status === 'Approved');
         payslips = payslipData.payslips;
         runSelect.innerHTML = runs.length
-          ? runs.map((run) => `<option value="${run.id}">${escapeHtml(run.period_name)} ? ${escapeHtml(run.run_number)}</option>`).join('')
+          ? runs.map((run) => `<option value="${run.id}">${escapeHtml(run.period_name)} · ${escapeHtml(run.run_number)}</option>`).join('')
           : '<option value="">No approved payroll runs</option>';
         if (runs.length) {
           runSelect.value = String(runs[0].id);
@@ -1717,7 +1758,7 @@
         const item = response.payslip;
         currentPayslipId = itemId;
         document.querySelector('#payslip-dialog-title').textContent = item.period_name;
-        document.querySelector('#payslip-period-label').textContent = `${item.start_date} ? ${item.end_date}`;
+        document.querySelector('#payslip-period-label').textContent = `${item.start_date} – ${item.end_date}`;
         document.querySelector('#payslip-run-reference').textContent = item.run_number;
         document.querySelector('#payslip-employee-name').textContent = item.full_name;
         document.querySelector('#payslip-employee-number').textContent = item.employee_number;
@@ -1810,12 +1851,26 @@
           live: 'LIVE MODE: real money will be sent.',
           off: 'Xendit is not set up on the server (XENDIT_SECRET_KEY).',
         }[info.mode];
-        const statusNote = payout
-          ? ` Last payment: ${label} (${payout.status}${payout.failure_reason ? `, ${payout.failure_reason}` : ''}).` : '';
-        document.querySelector('#payout-notice').textContent = modeNote + statusNote;
+        const hint = {
+          'Processing': 'Xendit is still processing this payment. Use Check status in a moment.',
+          'Paid': 'This salary has been paid.',
+          'Paid (demo)': 'This salary was paid in demo mode.',
+          'Failed': 'This payment failed. You can correct the details and send again.',
+          'Needs checking': 'The result is unclear. Press Check status before sending again.',
+        }[label] || '';
+        const modeChip = { demo: 'DEMO', test: 'TEST MODE', live: 'LIVE', off: 'NOT SET UP' }[info.mode];
+        const reason = payout && payout.failure_reason && label === 'Failed'
+          ? `<div class="payout-notice-reason">${escapeHtml(payout.failure_reason)}</div>` : '';
+        const notice = document.querySelector('#payout-notice');
+        notice.className = `portal-request-disclaimer payout-notice payout-notice-${info.mode}`;
+        notice.innerHTML = `<div class="payout-notice-top"><span class="payout-mode-chip">${modeChip}</span>${
+          payout ? payoutBadge(payout.status) : ''}</div>
+          <div class="payout-notice-text">${escapeHtml(hint || modeNote)}</div>${reason}
+          <div class="payout-notice-sub">${escapeHtml(modeNote)}${payout ? ` (${escapeHtml(payout.status)})` : ''}</div>`;
         payoutSend.disabled = info.mode === 'off' || (locked && !unconfirmed);
         payoutSend.textContent = unconfirmed ? 'Retry payment' : 'Send payment';
         payoutRefresh.disabled = info.mode === 'off' || info.mode === 'demo' || !payout;
+        payoutRefresh.textContent = 'Check status';
         if (!payoutDialog.open) payoutDialog.showModal();
       } catch (error) {
         showToast(error.message);
@@ -1830,15 +1885,17 @@
     const runPayoutAction = async (url, body) => {
       payoutSend.disabled = true;
       payoutRefresh.disabled = true;
+      (url.endsWith('/refresh') ? payoutRefresh : payoutSend).textContent =
+        url.endsWith('/refresh') ? 'Checking…' : 'Sending…';
       try {
         const result = await window.payrollApi.apiFetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body || {}),
         });
-        showToast(`Payment status: ${payoutLabel(result.payout.status)}`);
+        showToast(`Payment status: ${payoutLabel(result.payout.status)}`, 'success');
       } catch (error) {
-        showToast(error.message);
+        showToast(error.message, 'error');
       }
       await openPayout(payoutItemId);
       await reloadPayslips().catch((error) => showToast(error.message));
@@ -1995,7 +2052,7 @@
         document.querySelector('#pipeline-records').textContent = String(run.records_processed);
         document.querySelector('#pipeline-feedback').textContent = `${run.error_count} row error${run.error_count === 1 ? '' : 's'} recorded.`;
         document.querySelector('#pipeline-ready-badge').textContent = run.status;
-        pipelineList.innerHTML = data.stages.map((stage) => `<li><strong>${escapeHtml(stage.stage_name)}</strong><span>${escapeHtml(stage.status)} ? ${stage.records_processed} processed ? ${stage.error_count} errors</span></li>`).join('')
+        pipelineList.innerHTML = data.stages.map((stage) => `<li><strong>${escapeHtml(stage.stage_name)}</strong><span>${escapeHtml(stage.status)} · ${stage.records_processed} processed · ${stage.error_count} errors</span></li>`).join('')
           || '<li>No pipeline stages have been recorded.</li>';
       } catch (error) {
         showToast(error.message);
@@ -2058,7 +2115,7 @@
       pipelineRuns = pipelineData.pipeline_runs;
       const pipelineSelect = document.querySelector('#pipeline-run-select');
       pipelineSelect.innerHTML = pipelineRuns.length
-        ? pipelineRuns.map((run) => `<option value="${run.id}">#${run.id} ? ${escapeHtml(run.pipeline_type)}</option>`).join('')
+        ? pipelineRuns.map((run) => `<option value="${run.id}">#${run.id} · ${escapeHtml(run.pipeline_type)}</option>`).join('')
         : '<option value="">No pipeline runs</option>';
       if (me.user?.role === 'office_head') {
         const auditData = await window.payrollApi.apiFetch('/api/reports/audit-logs');
@@ -2085,11 +2142,20 @@
     return 'Processing';
   }
 
-  function showToast(message) {
+  function payoutBadge(status) {
+    const label = payoutLabel(status);
+    const tone = {
+      'Paid': 'paid', 'Paid (demo)': 'paid', 'Failed': 'failed',
+      'Needs checking': 'warn', 'Processing': 'processing', 'Not yet paid': 'none',
+    }[label] || 'none';
+    return `<span class="pay-badge pay-badge-${tone}"><span></span>${label}</span>`;
+  }
+
+  function showToast(message, type = 'info') {
     const region = document.querySelector('#toast-region');
     if (!region) return;
     const toast = document.createElement('div');
-    toast.className = 'toast';
+    toast.className = `toast toast-${type}`;
     toast.setAttribute('role', 'status');
     toast.textContent = message;
     region.append(toast);

@@ -1,254 +1,226 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="rate-document">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#243b32">
-  <title>{% if admin_login %}Employee Management Sign in{% else %}Sign in{% endif %} | PSU Part-Time Payroll</title>
-  <link rel="stylesheet" href="../static/css/style.css">
-  <script src="../static/js/main.js" defer></script>
+  <title>Rate Configuration | PSU Part-Time Payroll</title>
+  <link rel="stylesheet" href="../../static/css/style.css">
+  <script src="../../static/js/main.js" defer></script>
 </head>
-<body class="login-page">
+<body class="dashboard-page rate-page">
   <a class="skip-link" href="#main-content">Skip to main content</a>
-  <main class="login-flow" id="main-content" tabindex="-1">
-    <section class="login-welcome" id="login-welcome" aria-labelledby="welcome-title">
-      <header class="login-welcome-header">
-        <a class="brand-lockup brand-lockup-light" href="/" aria-label="PSU Payroll home">
+  <div class="app-shell" id="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+      <div class="sidebar-top">
+        <a class="brand-lockup" href="../dashboard.html" aria-label="PSU Payroll dashboard">
           <span class="brand-mark" aria-hidden="true">P</span>
-          <span class="brand-copy">
-            <strong>PSU Payroll</strong>
-            <small>Part-Time Staff System</small>
-          </span>
+          <span class="brand-copy"><strong>PSU Payroll</strong><small>Staff workspace</small></span>
         </a>
-        <span class="welcome-header-note">STAFF PAYROLL WORKSPACE</span>
+        <button class="icon-button sidebar-close" type="button" aria-label="Close navigation" data-sidebar-toggle>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+
+      <div class="sidebar-section-label">WORKSPACE</div>
+      <nav class="side-nav">
+        <a class="nav-link" href="../dashboard.html">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg>
+          <span>Dashboard</span>
+        </a>
+        <a class="nav-link" href="../employees/index.html">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm13 10v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Employees</span>
+        </a>
+        <a class="nav-link" href="../time_records/index.html">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18m-9 4v3l2 1"/></svg>
+          <span>Time records</span>
+        </a>
+        <a class="nav-link" href="../payroll/index.html">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18m-13 5h4"/></svg>
+          <span>Payroll</span>
+        </a>
+        <a class="nav-link" href="../payroll/review.html">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12.5 10.5 15 16 9.5"/><circle cx="12" cy="12" r="9"/></svg>
+          <span>Review &amp; approval</span>
+        </a>
+        <a class="nav-link" href="../payroll/payslips.html">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l5 5v13H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v6h6M8 13h8m-8 4h8"/></svg>
+          <span>Payslips</span>
+        </a>
+        <a class="nav-link" href="../reports/index.html">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="m18 9-5 5-4-4-4 4m13-9v4h-4"/></svg>
+          <span>Reports</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-section-label sidebar-section-spaced">MANAGE</div>
+      <nav class="side-nav">
+        <a class="nav-link active" href="index.html" aria-current="page">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.7-1.4-2.4L7.3 15a8 8 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.7-1L11 7.4h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a8 8 0 0 1-.1 2Z" transform="translate(-1 -1) scale(1.08)"/></svg>
+          <span>Rate configuration</span>
+        </a>
+        <a class="nav-link" href="../reports/index.html#audit-logs">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v5c0 5 3.4 8.5 8 10 4.6-1.5 8-5 8-10V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>
+          <span>Audit logs</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-spacer"></div>
+<a class="nav-link sidebar-logout" href="/" data-logout aria-label="Sign out">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3m9-9h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg>
+        <span>Sign out</span>
+      </a>
+    </aside>
+
+    <button class="sidebar-scrim" type="button" aria-label="Close navigation" data-sidebar-toggle></button>
+
+    <main class="main-content" id="main-content" tabindex="-1">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-button menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar" data-sidebar-toggle>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <div class="breadcrumb"><a href="../dashboard.html">Workspace</a><span class="breadcrumb-divider">/</span><strong>Rate configuration</strong></div>
+        </div>
+        <div class="topbar-actions">
+          <span class="today-date" id="today-date"></span>
+          <div class="dropdown-wrap">
+            <button class="icon-button notification-button" type="button" aria-label="Notifications" aria-expanded="false" aria-controls="notification-menu" data-dropdown-toggle="notification-menu">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12h4"/></svg>
+            </button>
+            <div class="dropdown-menu notification-menu" id="notification-menu" hidden>
+              <strong>Notifications</strong><p class="dropdown-muted">No new notifications.</p>
+            </div>
+          </div>
+          <div class="profile-divider"></div>
+          <div class="dropdown-wrap">
+            <button class="profile-button" type="button" aria-expanded="false" aria-controls="profile-menu" data-dropdown-toggle="profile-menu">
+              <span class="avatar" aria-hidden="true">U</span>
+              <span class="profile-copy"><strong>Account</strong><small>Staff</small></span>
+              <svg class="chevron-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+            </button>
+            <div class="dropdown-menu profile-menu" id="profile-menu" hidden>
+              <strong>Account</strong>
+              <a href="/" data-logout>Sign out</a>
+            </div>
+          </div>
+        </div>
       </header>
 
-      <div class="login-welcome-main">
-        <div class="login-welcome-copy">
-          <span class="eyebrow eyebrow-light">PANGASINAN STATE UNIVERSITY</span>
-          <h1 id="welcome-title">{% if admin_login %}Welcome to the staff workspace{% else %}Your work and pay, in one place.{% endif %}</h1>
-          <p>{% if admin_login %}Manage staff records and prepare payroll for review.{% else %}Check time records, view payslips, or manage payroll based on your account.{% endif %}</p>
-          <button class="button welcome-login-button" type="button" data-show-login aria-controls="login-panel" aria-expanded="false">
-            Login
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+      <div class="page-content rate-content">
+        <section class="page-heading rate-page-heading">
+          <div>
+            <span class="eyebrow">MANAGE / PAYROLL RULES</span>
+            <h1>Payroll rate configuration</h1>
+            <p>Configure and review effective-dated payroll rules.</p>
+          </div>
+          <button class="button button-primary add-employee-button" type="button" data-open-rate-dialog>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-7-7h14"/></svg>
+            Create rate set
           </button>
+        </section>
+
+        <div class="rate-warning" role="note">
+          <span class="rate-warning-icon" aria-hidden="true">!</span>
+          <p><strong>Payroll is unavailable until rules are verified.</strong> Enter rates authorized by your organization. An Office Head must verify each rate set before it can be used.</p>
+          <button class="banner-dismiss" type="button" aria-label="Dismiss notice" data-dismiss-notice>×</button>
         </div>
 
-        <div class="welcome-workflow" aria-label="Available workspace areas">
-          <span class="welcome-workflow-title">WHAT YOU CAN DO HERE</span>
-          <div><span>01</span><strong>Staff records</strong><small>Keep employee details up to date</small></div>
-          <div><span>02</span><strong>Time records</strong><small>Review hours and attendance</small></div>
-          <div><span>03</span><strong>Payroll</strong><small>Prepare, review, and view pay</small></div>
+        <section class="rate-metrics-grid" aria-label="Rate set overview">
+          <article class="rate-metric-card">
+            <span class="rate-metric-icon rate-metric-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h16"/><circle cx="8" cy="5" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="19" r="2"/></svg></span>
+            <span><small>Total rate sets</small><strong id="rate-set-total">0</strong></span>
+          </article>
+          <article class="rate-metric-card">
+            <span class="rate-metric-icon rate-metric-green"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></span>
+            <span><small>Currently active</small><strong id="rate-set-active">0</strong></span>
+          </article>
+          <article class="rate-metric-card">
+            <span class="rate-metric-icon rate-metric-violet"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg></span>
+            <span><small>Next effective date</small><strong class="metric-date" id="rate-next-date">Not scheduled</strong></span>
+          </article>
+        </section>
+
+        <section class="panel rate-sets-panel" aria-labelledby="rate-sets-title">
+          <div class="rate-section-heading">
+            <div><h2 id="rate-sets-title">Rate sets</h2><p>Versions are retained for review; dates may not overlap.</p></div>
+          </div>
+          <div class="rate-table-wrap">
+            <table class="rate-set-table">
+              <thead><tr><th>RATE SET</th><th>EFFECTIVE PERIOD</th><th>RULES</th><th>STATUS</th><th><span class="sr-only">Actions</span></th></tr></thead>
+              <tbody id="rate-set-table-body"></tbody>
+            </table>
+            <div class="rate-empty-state" id="rate-empty-state" hidden>
+              <strong>No rate sets yet</strong>
+              <p>Create a rate set using rules approved by your organization.</p>
+            </div>
+          </div>
+          <div class="rate-table-footer"><span id="rate-set-count-label">0 rate sets</span></div>
+        </section>
+
+        <footer class="dashboard-footer">
+          <span>PSU Part-Time Payroll</span>
+        </footer>
+      </div>
+    </main>
+  </div>
+
+  <dialog class="rate-details-dialog" id="rate-details-dialog" aria-labelledby="rate-details-title">
+    <div class="rate-details-dialog-body">
+      <div class="dialog-heading">
+        <div>
+          <span class="eyebrow">RATE SET DETAILS</span>
+          <h2 id="rate-details-title">Rate details</h2>
+          <p id="rate-details-subtitle">Select a rate set to view its configured rules.</p>
+        </div>
+        <div class="rate-details-head-actions">
+          <span class="status-badge rate-detail-status" id="rate-detail-status"><span></span>Active</span>
+          <button class="icon-button dialog-close" type="button" aria-label="Close details" data-close-rate-details>×</button>
         </div>
       </div>
-
-      <footer class="login-welcome-footer">
-        <span>PSU Part-Time Staff System</span>
-        <nav class="welcome-info-links" aria-label="Project information">
-          <button type="button" class="welcome-info-link" aria-haspopup="dialog" aria-controls="how-it-works-dialog" data-open-info-dialog="how-it-works-dialog">How it works</button>
-          <span aria-hidden="true">·</span>
-          <button type="button" class="welcome-info-link" aria-haspopup="dialog" aria-controls="ui-comparison-dialog" data-open-info-dialog="ui-comparison-dialog">UI before and after</button>
-        </nav>
-        <span>Secure sign in</span>
-      </footer>
-    </section>
-
-    <div class="login-layout" id="login-panel" hidden>
-      <section class="login-brand-panel" aria-label="System introduction">
-        <a class="brand-lockup brand-lockup-light" href="/" aria-label="PSU Payroll home">
-          <span class="brand-mark" aria-hidden="true">P</span>
-          <span class="brand-copy">
-            <strong>PSU Payroll</strong>
-            <small>Part-Time Staff System</small>
-          </span>
-        </a>
-
-        <div class="brand-message">
-          <span class="eyebrow eyebrow-light">ELEC4 · PYTHON CASE STUDY</span>
-          <h1>Payroll work,<br>made clearer.</h1>
-          <p>Manage employee records, time entries, and payroll review.</p>
-        </div>
-
-        <div class="login-panel-footer">
-          <span class="status-dot" aria-hidden="true"></span>
-          Secure payroll workspace
-        </div>
-      </section>
-
-      <section class="login-form-panel">
-      <div class="login-form-wrap">
-        <div class="mobile-brand">
-          <span class="brand-mark" aria-hidden="true">P</span>
-          <span class="brand-copy">
-            <strong>PSU Payroll</strong>
-            <small>Part-Time Staff System</small>
-          </span>
-        </div>
-
-        <div class="login-heading">
-          <button class="login-back-button" type="button" data-login-back aria-controls="login-welcome">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6M9 12h12"/></svg>
-            Back
-          </button>
-          <span class="eyebrow">WELCOME</span>
-          <h2>{% if admin_login %}Employee management sign in{% else %}Sign in to your workspace{% endif %}</h2>
-          <p>Use your registered email address and password.</p>
-        </div>
-
-        <div class="login-security-note" role="note">
-          <span class="notice-icon" aria-hidden="true">i</span>
-          <p><strong>Secure sign in.</strong> Your account credentials are verified by the payroll system.</p>
-        </div>
-
-        <form id="login-form" class="login-form" data-admin-login="{{ 'true' if admin_login else 'false' }}">
-          <label for="email">Email address</label>
-          <div class="input-with-icon">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z"/></svg>
-            <input id="email" name="email" type="email" placeholder="name@example.com" autocomplete="username" required>
-          </div>
-
-          <div class="label-row">
-            <label for="password">Password</label>
-          </div>
-          <div class="input-with-icon password-input">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></svg>
-            <input id="password" name="password" type="password" placeholder="Enter your password" autocomplete="current-password" required>
-            <button class="password-toggle" type="button" aria-label="Show password" aria-pressed="false" data-password-toggle>
-              <svg class="eye-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
-            </button>
-          </div>
-
-          <label class="checkbox-row" for="remember-me">
-            <input id="remember-me" name="remember-me" type="checkbox">
-            <span>Remember me</span>
-          </label>
-
-          <button class="button button-primary login-submit" type="submit">
-            {% if admin_login %}Continue to employee management{% else %}Sign in{% endif %}
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
-          </button>
-        </form>
-
-        <p class="form-error" id="login-error" role="alert" hidden></p>
-        <p class="login-help">Your administrator provides your account email and initial password.</p>
-        {% if admin_login %}
-        <p class="portal-entry-link"><a class="text-link" href="/">Return to main sign in</a></p>
-        {% else %}
-        <p class="portal-entry-link">Employee view? <a class="text-link" href="portal/index.html">Open the employee portal</a></p>
-        <p class="portal-entry-link">Administrator? <a class="text-link" href="/admin">Sign in to employee management</a></p>
-        {% endif %}
-        <footer class="login-copyright">Pangasinan State University · ELEC4 Python</footer>
-      </div>
-      </section>
+      <div class="rate-rule-grid" id="rate-rule-grid"></div>
+      <div class="overtime-detail" id="overtime-detail"></div>
     </div>
+  </dialog>
 
-    <dialog class="login-info-dialog" id="how-it-works-dialog" aria-labelledby="how-it-works-title">
-      <div class="login-info-dialog-content">
-        <header class="login-info-dialog-header">
-          <div>
-            <span class="eyebrow">PAYROLL WORKFLOW</span>
-            <h2 id="how-it-works-title">How it works</h2>
-            <p>From staff time records to an approved payslip.</p>
-          </div>
-          <button class="icon-button login-info-close" type="button" aria-label="Close How it works" data-close-info-dialog>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
-          </button>
-        </header>
-        <ol class="workflow-step-grid">
-          <li><span>01</span><div><h3>Set up staff</h3><p>The Payroll Clerk creates employee profiles and login accounts.</p><small>Payroll Clerk</small></div></li>
-          <li><span>02</span><div><h3>Import work hours</h3><p>Upload a CSV timesheet; the system checks dates, hours, and duplicate entries.</p><small>Payroll Clerk</small></div></li>
-          <li><span>03</span><div><h3>Configure and calculate</h3><p>Authorized payroll rules are verified before hours are calculated into a draft run.</p><small>Payroll Clerk + Office Head</small></div></li>
-          <li><span>04</span><div><h3>Review and release</h3><p>The Office Head approves the run. Employees can then view and download their payslips.</p><small>Office Head + Employee</small></div></li>
-        </ol>
-        <p class="workflow-note">Payroll values are based on the organization’s verified rules and accepted time records.</p>
+  <dialog class="employee-dialog rate-dialog" id="rate-dialog" aria-labelledby="rate-dialog-title">
+    <form class="employee-dialog-form" id="rate-form">
+      <div class="dialog-heading">
+        <div><span class="eyebrow">EFFECTIVE-DATED SETTINGS</span><h2 id="rate-dialog-title">Create rate set</h2><p>Enter only organization-approved values. The set remains unavailable until verified.</p></div>
+        <button class="icon-button dialog-close" type="button" aria-label="Close dialog" data-close-rate-dialog>×</button>
       </div>
-    </dialog>
+      <input type="hidden" id="rate-record-id">
+      <div class="employee-form-grid rate-form-top">
+        <label class="form-field form-field-wide" for="rate-set-name">Rate set name
+          <input id="rate-set-name" name="rate-set-name" type="text" maxlength="80" required>
+        </label>
+        <label class="form-field" for="rate-effective-from">Effective from
+          <input id="rate-effective-from" name="rate-effective-from" type="date" required>
+        </label>
+        <label class="form-field" for="rate-effective-to">Effective to <span class="optional-label">Optional</span>
+          <input id="rate-effective-to" name="rate-effective-to" type="date">
+        </label>
+      </div>
+      <fieldset class="rate-form-rules">
+        <legend>Deduction rules</legend>
+        <div class="rate-rule-form-grid" id="deduction-rule-form-rows"></div>
+        <button class="button button-outline button-small" type="button" data-add-deduction-rule>Add deduction rule</button>
+      </fieldset>
+      <label class="form-field" for="rate-overtime-multiplier">Overtime multiplier
+        <div class="multiplier-input"><input id="rate-overtime-multiplier" type="number" min="0.01" step="0.01" required><span>× hourly rate</span></div>
+      </label>
+      <label class="form-field overtime-multiplier-field" for="rate-overtime-threshold">Overtime threshold (hours)
+        <input id="rate-overtime-threshold" type="number" min="0" step="0.01" required>
+      </label>
+      <p class="form-error" id="rate-form-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button class="button button-outline" type="button" data-close-rate-dialog>Cancel</button>
+        <button class="button button-primary" type="submit" id="rate-save-button">Save rate set</button>
+      </div>
+    </form>
+  </dialog>
 
-    <dialog class="login-info-dialog ui-comparison-dialog" id="ui-comparison-dialog" aria-labelledby="ui-comparison-title">
-      <div class="login-info-dialog-content">
-        <header class="login-info-dialog-header">
-          <div>
-            <span class="eyebrow">INTERFACE REVIEW</span>
-            <h2 id="ui-comparison-title">Before and after review</h2>
-            <p>What changed in the payroll workspace, what stayed the same, and why.</p>
-          </div>
-          <button class="icon-button login-info-close" type="button" aria-label="Close UI comparison" data-close-info-dialog>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
-          </button>
-        </header>
-        <section class="ui-review-section" aria-labelledby="ui-admin-review-title">
-          <h3 id="ui-admin-review-title">The admin dashboard</h3>
-          <p class="ui-review-intro">The earlier wide-screen layout put workspace links across the top. The updated interface keeps navigation in a left sidebar and makes controls and payslips easier to recognize.</p>
-          <div class="ui-review-shot-grid">
-            <article class="ui-comparison-card ui-comparison-before">
-              <div class="ui-comparison-label"><span>BEFORE</span><h4>Horizontal navigation and flat controls</h4></div>
-              <div class="ui-mini-preview ui-mini-before" role="img" aria-label="Illustration of the earlier horizontal navigation and flat controls">
-                <div class="ui-mini-topnav"><span>PSU</span><span>Dashboard</span><span>Payroll</span><span>Reports</span></div>
-                <div class="ui-mini-panel"><span class="ui-mini-line ui-mini-line-short"></span><span class="ui-mini-line"></span><span class="ui-mini-flat-control">Search or enter details</span><span class="ui-mini-flat-button">Action</span></div>
-              </div>
-              <p class="ui-shot-caption">Earlier wide-screen workspace</p>
-            </article>
-            <article class="ui-comparison-card ui-comparison-after">
-              <div class="ui-comparison-label"><span>AFTER</span><h4>Sidebar and tactile controls</h4></div>
-              <div class="ui-mini-preview ui-mini-after" role="img" aria-label="Illustration of the updated left sidebar, inset field, and raised button">
-                <div class="ui-mini-sidebar"><span>PSU</span><i></i><i></i><i></i></div>
-                <div class="ui-mini-panel"><span class="ui-mini-line ui-mini-line-short"></span><span class="ui-mini-line"></span><span class="ui-mini-inset-control">Search or enter details</span><span class="ui-mini-raised-button">Action</span></div>
-              </div>
-              <p class="ui-shot-caption">Updated payroll workspace</p>
-            </article>
-          </div>
-          <div class="ui-review-table-wrap" role="region" aria-label="Admin dashboard changes" tabindex="0">
-            <table class="ui-review-table">
-              <caption class="sr-only">Admin dashboard before and after changes</caption>
-              <thead><tr><th scope="col">Before</th><th scope="col">After</th><th scope="col">Why it matters</th></tr></thead>
-              <tbody>
-                <tr><td>Navigation spread across the top on wide screens.</td><td>Fixed left sidebar with readable section labels.</td><td>Workspace links stay grouped and easy to scan.</td></tr>
-                <tr><td>Flat buttons and white, flat fields.</td><td>Raised buttons respond on hover; fields have an inset surface and clear focus state.</td><td>Interactive controls are easier to distinguish and use.</td></tr>
-                <tr><td>Standard digital payslip layout.</td><td>Receipt-inspired statement with dashed separators and a highlighted net-pay total.</td><td>The statement reads more like a generated, printable receipt.</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-        <section class="ui-review-section" aria-labelledby="ui-login-review-title">
-          <h3 id="ui-login-review-title">The login screen, before and after</h3>
-          <p class="ui-review-intro">The welcome screen already introduced the payroll workspace. The update adds direct links to explain the workflow and the interface changes before someone signs in.</p>
-          <div class="ui-review-shot-grid">
-            <article class="ui-comparison-card ui-comparison-before">
-              <div class="ui-comparison-label"><span>BEFORE</span><h4>Welcome screen without info links</h4></div>
-              <div class="ui-login-preview ui-login-preview-before" role="img" aria-label="Illustration of the welcome screen with only the system name and secure sign-in note in the footer">
-                <strong>PSU Payroll</strong>
-                <span class="ui-login-preview-headline">Your work and pay, in one place.</span>
-                <span class="ui-login-preview-copy">Check time records, view payslips, or manage payroll.</span>
-                <span class="ui-login-preview-footer">PSU Part-Time Staff System <i>Secure sign in</i></span>
-              </div>
-              <p class="ui-shot-caption">The welcome page had no project guide links.</p>
-            </article>
-            <article class="ui-comparison-card ui-comparison-after">
-              <div class="ui-comparison-label"><span>AFTER</span><h4>Workflow and review links added</h4></div>
-              <div class="ui-login-preview ui-login-preview-after" role="img" aria-label="Illustration of the welcome screen with How it works and UI before and after links">
-                <strong>PSU Payroll</strong>
-                <span class="ui-login-preview-headline">Your work and pay, in one place.</span>
-                <span class="ui-login-preview-copy">Check time records, view payslips, or manage payroll.</span>
-                <span class="ui-login-preview-footer">PSU Part-Time Staff System <i>How it works · UI before and after</i></span>
-              </div>
-              <p class="ui-shot-caption">Links open guides without requiring sign-in.</p>
-            </article>
-          </div>
-          <div class="ui-review-table-wrap" role="region" aria-label="Login screen changes" tabindex="0">
-            <table class="ui-review-table">
-              <caption class="sr-only">Login screen before and after changes</caption>
-              <thead><tr><th scope="col">Before</th><th scope="col">After</th><th scope="col">Why it matters</th></tr></thead>
-              <tbody>
-                <tr><td>Footer showed the system name and secure sign-in note.</td><td>Footer also links to “How it works” and “UI before and after”.</td><td>Visitors can learn about the system before entering credentials.</td></tr>
-                <tr><td>Payroll steps and roles were not explained from the welcome screen.</td><td>A four-step workflow explains setup, time import, calculation, and approval.</td><td>Employees and staff can understand who does what.</td></tr>
-                <tr><td>No quick explanation of the visual changes.</td><td>A visual comparison shows the earlier and updated interface.</td><td>The reason for the design changes is visible, not hidden.</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-        <p class="workflow-note">These are interface changes only. Payroll calculations, verified rules, and approval permissions remain unchanged.</p>
-      </div>
-    </dialog>
-  </main>
+  <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
 </body>
 </html>

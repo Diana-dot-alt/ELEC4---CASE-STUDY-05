@@ -25,6 +25,8 @@ CHANNELS = {
 # A payment in one of these states did not (or no longer does) move money.
 DEAD_STATUSES = ("FAILED", "CANCELLED", "REVERSED", "REJECTED", "COMPLIANCE_REJECTED")
 DEAD_SQL = ",".join(f"'{status}'" for status in DEAD_STATUSES)
+# Statuses that will not change any more, so there is nothing to ask Xendit about.
+FINAL_STATUSES = ("SUCCEEDED", "DEMO_SUCCEEDED") + DEAD_STATUSES
 
 
 def xendit_mode():
@@ -76,6 +78,23 @@ def save_error(db, payout_id, error):
     db.commit()
 
 
+def sync_from_xendit(db, payout):
+    """Ask Xendit for the current state of a payout and store it. Returns the result or None."""
+    secret = current_app.config["XENDIT_SECRET_KEY"]
+    if payout["xendit_id"]:
+        result = xendit_service.get_payout(secret, payout["xendit_id"])
+    else:
+        result = xendit_service.find_payout(secret, payout["reference_id"])
+    current_app.logger.warning(
+        "Xendit sync payout %s (db status %s) -> %s",
+        payout["xendit_id"] or payout["reference_id"], payout["status"],
+        {k: result.get(k) for k in ("id", "status", "failure_code")} if result else None,
+    )
+    if result:
+        save_result(db, payout["id"], result)
+    return result
+
+
 @payout_bp.get("/payslips/<int:item_id>")
 @login_required
 @role_required("payroll_clerk")
@@ -89,6 +108,15 @@ def payout_details(item_id):
            FROM employee_payout_accounts WHERE employee_id=?""",
         (item["employee_id"],),
     ).fetchone()
+    payout = latest_payout(db, item_id)
+    # Opening the dialog also refreshes a payment that is still in progress, so the
+    # status does not stay "Processing" until someone clicks Check status.
+    if payout and payout["status"] not in FINAL_STATUSES and xendit_mode() in ("test", "live"):
+        try:
+            sync_from_xendit(db, payout)
+            payout = latest_payout(db, item_id)
+        except XenditError:
+            pass  # Keep the last known status; Check status will show the error.
     return jsonify({
         "success": True,
         "mode": xendit_mode(),
@@ -96,7 +124,7 @@ def payout_details(item_id):
         "employee_name": item["full_name"],
         "amount": item["net_pay"],
         "account": dict(account) if account else None,
-        "payout": latest_payout(db, item_id),
+        "payout": payout,
     })
 
 
@@ -224,14 +252,8 @@ def refresh_payout(item_id):
     payout = latest_payout(db, item_id)
     if not payout:
         return json_error("No payment to check", 404)
-    secret = current_app.config["XENDIT_SECRET_KEY"]
     try:
-        if payout["xendit_id"]:
-            result = xendit_service.get_payout(secret, payout["xendit_id"])
-        else:
-            result = xendit_service.find_payout(secret, payout["reference_id"])
+        sync_from_xendit(db, payout)
     except XenditError as error:
         return json_error(str(error), 502)
-    if result:
-        save_result(db, payout["id"], result)
     return jsonify({"success": True, "payout": latest_payout(db, item_id)})
