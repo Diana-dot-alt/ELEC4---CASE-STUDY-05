@@ -10,6 +10,7 @@ from database.db import close_db, get_db, init_db
 from routes.auth_routes import auth_bp
 from routes.employee_routes import employee_bp
 from routes.payroll_routes import payroll_bp
+from routes.payout_routes import payout_bp
 from routes.payslip_routes import payslip_bp
 from routes.report_routes import report_bp
 from routes.time_record_routes import time_record_bp
@@ -39,6 +40,7 @@ def create_app(test_config=None):
     app.register_blueprint(time_record_bp)
     app.register_blueprint(payroll_bp)
     app.register_blueprint(payslip_bp)
+    app.register_blueprint(payout_bp)
     app.register_blueprint(report_bp)
     app.register_blueprint(api_bp)
 
@@ -189,6 +191,27 @@ def create_app(test_config=None):
         if denied:
             return denied
         return render_template("portal/index.html")
+
+    @app.get("/portal/time-records.html")
+    def portal_time_records_page():
+        denied = require_page_role("employee")
+        if denied:
+            return denied
+        return render_template("portal/time_records.html")
+
+    @app.get("/portal/payslips.html")
+    def portal_payslips_page():
+        denied = require_page_role("employee")
+        if denied:
+            return denied
+        return render_template("portal/payslips.html")
+
+    @app.get("/portal/profile.html")
+    def portal_profile_page():
+        denied = require_page_role("employee")
+        if denied:
+            return denied
+        return render_template("portal/profile.html")
 
     @app.errorhandler(404)
     def not_found(error):

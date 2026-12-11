@@ -1,11 +1,8 @@
-import io
-
 from flask import Blueprint, jsonify, request, send_file
-from reportlab.lib.pagesizes import letter
-from reportlab.pdfgen import canvas
 
 from database.db import get_db
 from routes.auth_routes import audit, login_required
+from services.payslip_pdf import build_payslip_pdf
 
 
 payslip_bp = Blueprint("payslips", __name__, url_prefix="/api/payslips")
@@ -21,7 +18,9 @@ def list_payslips():
         rows = db.execute(
             """SELECT pi.*, pr.id run_id, pr.run_number, pr.status, pp.name period_name,
                       pp.start_date, pp.end_date,
-                      e.employee_number, e.full_name, e.department
+                      e.employee_number, e.full_name, e.department,
+                      (SELECT po.status FROM payslip_payouts po WHERE po.payroll_item_id=pi.id
+                       ORDER BY po.id DESC LIMIT 1) payout_status
                FROM payroll_items pi
                JOIN payroll_runs pr ON pr.id=pi.payroll_run_id
                JOIN payroll_periods pp ON pp.id=pr.period_id
@@ -34,7 +33,9 @@ def list_payslips():
         rows = db.execute(
             """SELECT pi.*, pr.id run_id, pr.run_number, pr.status, pp.name period_name,
                       pp.start_date, pp.end_date,
-                      e.employee_number, e.full_name, e.department
+                      e.employee_number, e.full_name, e.department,
+                      (SELECT po.status FROM payslip_payouts po WHERE po.payroll_item_id=pi.id
+                       ORDER BY po.id DESC LIMIT 1) payout_status
                FROM payroll_items pi
                JOIN payroll_runs pr ON pr.id=pi.payroll_run_id
                JOIN payroll_periods pp ON pp.id=pr.period_id
@@ -100,38 +101,7 @@ def payslip_pdf(item_id):
         "SELECT name, amount FROM payroll_deductions WHERE payroll_item_id=?",
         (item_id,),
     ).fetchall()
-    buffer = io.BytesIO()
-    pdf = canvas.Canvas(buffer, pagesize=letter)
-    pdf.setTitle(f"Payslip {row['run_number']} - {row['employee_number']}")
-    pdf.drawString(72, 750, "PSU Part-Time Staff Payroll")
-    pdf.drawString(72, 732, "Approved payroll statement")
-    pdf.drawString(72, 700, f"Employee: {row['full_name']} ({row['employee_number']})")
-    pdf.drawString(72, 682, f"Department: {row['department']}")
-    pdf.drawString(72, 664, f"Payroll period: {row['period_name']} ({row['start_date']} to {row['end_date']})")
-    y = 630
-    pdf.drawString(72, y, f"Regular hours: {row['regular_hours']}")
-    pdf.drawString(300, y, f"Overtime hours: {row['overtime_hours']}")
-    y -= 22
-    pdf.drawString(72, y, f"Hourly rate: PHP {row['hourly_rate']}")
-    pdf.drawString(300, y, f"Regular pay: PHP {row['regular_pay']}")
-    y -= 22
-    pdf.drawString(72, y, f"Overtime pay: PHP {row['overtime_pay']}")
-    pdf.drawString(300, y, f"Other earnings: PHP {row['other_earnings']}")
-    y -= 22
-    pdf.drawString(72, y, f"Gross pay: PHP {row['gross_pay']}")
-    y -= 35
-    pdf.drawString(72, y, "Deductions")
-    y -= 20
-    for deduction in deductions:
-        pdf.drawString(92, y, f"{deduction['name']}: PHP {deduction['amount']}")
-        y -= 18
-    y -= 10
-    pdf.drawString(72, y, f"Total deductions: PHP {row['total_deductions']}")
-    y -= 22
-    pdf.setFont("Helvetica-Bold", 12)
-    pdf.drawString(72, y, f"Net pay: PHP {row['net_pay']}")
-    pdf.save()
-    buffer.seek(0)
+    buffer = build_payslip_pdf(row, deductions)
     audit(db, "payslip_downloaded", "payroll_item", item_id)
     return send_file(
         buffer,

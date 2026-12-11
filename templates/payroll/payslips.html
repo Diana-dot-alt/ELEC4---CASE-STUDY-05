@@ -164,7 +164,7 @@
             </div>
             <div class="payroll-records-table-wrap">
               <table class="payslip-list-table">
-                <thead><tr><th>EMPLOYEE</th><th>HOURS</th><th>GROSS PAY</th><th>NET PAY</th><th>STATUS</th><th><span class="sr-only">Action</span></th></tr></thead>
+                <thead><tr><th>EMPLOYEE</th><th>HOURS</th><th>GROSS PAY</th><th>NET PAY</th><th>STATUS</th><th>PAYMENT</th><th><span class="sr-only">Action</span></th></tr></thead>
                 <tbody id="payslip-list-body"></tbody>
               </table>
               <div class="payslip-empty-state" id="payslip-empty-state" hidden>
@@ -254,6 +254,29 @@
         </button>
       </div>
     </article>
+  </dialog>
+
+  <dialog class="portal-request-dialog" id="payout-dialog" aria-labelledby="payout-title">
+    <form class="portal-request-form" id="payout-form">
+      <div class="dialog-heading">
+        <div><span class="eyebrow">XENDIT PAYOUT</span><h2 id="payout-title">Pay salary</h2><p id="payout-summary">—</p></div>
+      </div>
+      <div class="portal-request-disclaimer" id="payout-notice" role="status"></div>
+      <label class="form-field">Bank or e-wallet
+        <select id="payout-channel" required></select>
+      </label>
+      <label class="form-field">Account holder name
+        <input id="payout-holder" type="text" minlength="2" maxlength="100" required>
+      </label>
+      <label class="form-field">Account / mobile number
+        <input id="payout-number" type="text" inputmode="numeric" maxlength="24" required placeholder="09XXXXXXXXX">
+      </label>
+      <div class="dialog-actions">
+        <button class="button button-outline" type="button" id="payout-close">Close</button>
+        <button class="button button-outline" type="button" id="payout-refresh">Check status</button>
+        <button class="button button-primary" type="submit" id="payout-send">Send payment</button>
+      </div>
+    </form>
   </dialog>
 
   <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>

@@ -201,3 +201,35 @@ CREATE INDEX IF NOT EXISTS idx_employees_status ON employees(status);
 CREATE INDEX IF NOT EXISTS idx_time_records_employee_date ON time_records(employee_id, work_date);
 CREATE INDEX IF NOT EXISTS idx_payroll_runs_status ON payroll_runs(status);
 CREATE INDEX IF NOT EXISTS idx_audit_logs_created ON audit_logs(created_at);
+
+-- Xendit payouts
+CREATE TABLE IF NOT EXISTS employee_payout_accounts (
+    employee_id INTEGER PRIMARY KEY,
+    channel_code TEXT NOT NULL,
+    account_holder_name TEXT NOT NULL,
+    account_number TEXT NOT NULL,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY(employee_id) REFERENCES employees(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS payslip_payouts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    payroll_item_id INTEGER NOT NULL,
+    reference_id TEXT NOT NULL UNIQUE,
+    xendit_id TEXT,
+    channel_code TEXT NOT NULL,
+    account_holder_name TEXT NOT NULL,
+    account_number TEXT NOT NULL,
+    amount TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'PENDING',
+    failure_reason TEXT,
+    created_by INTEGER NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY(payroll_item_id) REFERENCES payroll_items(id),
+    FOREIGN KEY(created_by) REFERENCES users(id)
+);
+
+-- One active payment per payslip, so a double click cannot pay twice.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_payouts_one_active ON payslip_payouts(payroll_item_id)
+    WHERE status NOT IN ('FAILED','CANCELLED','REVERSED','REJECTED','COMPLIANCE_REJECTED');

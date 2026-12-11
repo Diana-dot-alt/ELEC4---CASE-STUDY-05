@@ -2313,3 +2313,8 @@ textarea:focus {
   transform: translateX(3px);
   box-shadow: 0 6px 14px rgba(5, 19, 13, 0.18);
 }
+
+/* Xendit payout dialog */
+.portal-request-form select { width: 100%; padding: 9px 10px; border: 1px solid #e1e6ee; border-radius: 5px; background: #fff; font: inherit; }
+.portal-request-form [disabled] { opacity: .6; cursor: not-allowed; }
+.payslip-list-table .review-open-button + .review-open-button { margin-left: 6px; }

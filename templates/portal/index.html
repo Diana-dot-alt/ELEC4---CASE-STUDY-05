@@ -1,80 +1,17 @@
-<!DOCTYPE html>
-<html lang="en" class="portal-document">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#243b32">
-  <title>Employee Portal | PSU Part-Time Payroll</title>
-  <link rel="stylesheet" href="../../static/css/style.css">
-  <script src="../../static/js/main.js" defer></script>
-</head>
-<body class="dashboard-page payslips-page portal-page">
-  <a class="skip-link" href="#main-content">Skip to main content</a>
-  <div class="app-shell" id="app-shell">
-    <aside class="sidebar" id="sidebar" aria-label="Employee portal navigation">
-      <div class="sidebar-top">
-        <a class="brand-lockup" href="../portal/index.html" aria-label="Employee portal">
-          <span class="brand-mark" aria-hidden="true">P</span>
-          <span class="brand-copy"><strong>PSU Payroll</strong><small>Employee portal</small></span>
-        </a>
-        <button class="icon-button sidebar-close" type="button" aria-label="Close navigation" data-sidebar-toggle>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
-        </button>
-      </div>
-      <div class="sidebar-section-label">MY WORKSPACE</div>
-      <nav class="side-nav">
-        <a class="nav-link active" href="#overview" data-portal-tab="overview"><span>Overview</span></a>
-        <a class="nav-link" href="#time-records" data-portal-tab="time-records"><span>Time records</span></a>
-        <a class="nav-link" href="#payslips" data-portal-tab="payslips"><span>Payslips</span></a>
-        <a class="nav-link" href="#profile" data-portal-tab="profile"><span>Profile</span></a>
-      </nav>
-      <div class="sidebar-spacer"></div>
-      <a class="nav-link sidebar-logout" href="/" data-logout aria-label="Sign out"><span>Sign out</span></a>
-    </aside>
-    <button class="sidebar-scrim" type="button" aria-label="Close navigation" data-sidebar-toggle></button>
-
-    <main class="main-content" id="main-content" tabindex="-1">
-      <header class="topbar">
-        <div class="topbar-left">
-          <button class="icon-button menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar" data-sidebar-toggle>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-          </button>
-          <div class="breadcrumb"><strong>Employee portal</strong></div>
-        </div>
-        <div class="topbar-actions">
-          <span class="today-date" id="today-date"></span>
-          <div class="profile-divider"></div>
-          <div class="dropdown-wrap">
-            <button class="profile-button" type="button" aria-expanded="false" aria-controls="profile-menu" data-dropdown-toggle="profile-menu">
-              <span class="avatar" aria-hidden="true">U</span>
-              <span class="profile-copy"><strong>Account</strong><small>Employee</small></span>
-              <svg class="chevron-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
-            </button>
-            <div class="dropdown-menu profile-menu" id="profile-menu" hidden><a href="/" data-logout>Sign out</a></div>
-          </div>
-        </div>
-      </header>
-
-      <div class="page-content portal-content">
-        <section class="page-heading portal-page-heading">
-          <div><span class="eyebrow">EMPLOYEE SELF-SERVICE</span><h1>My payroll</h1><p>Review your time records, approved payslips, and employee profile.</p></div>
-        </section>
-
+{% extends "portal/base.html" %}
+{% set page = "overview" %}
+{% block title %}Overview{% endblock %}
+{% block crumb %}Overview{% endblock %}
+{% block heading %}My payroll{% endblock %}
+{% block intro %}Summary of your hours and latest approved pay.{% endblock %}
+{% block content %}
         <section class="portal-period-controls panel" aria-label="Select pay period">
           <label for="portal-period-select">Pay period</label>
           <select id="portal-period-select"><option value="">No approved payslips available</option></select>
           <span id="portal-period-note">Select an approved payroll period.</span>
         </section>
 
-        <section class="portal-workspace panel" aria-label="Employee account">
-          <div class="portal-tabs" role="tablist" aria-label="Employee portal sections">
-            <button class="portal-tab active" id="portal-overview-tab" type="button" role="tab" aria-selected="true" aria-controls="portal-overview-panel" data-portal-tab="overview">Overview</button>
-            <button class="portal-tab" id="portal-records-tab" type="button" role="tab" aria-selected="false" aria-controls="portal-records-panel" data-portal-tab="time-records" tabindex="-1">Time records</button>
-            <button class="portal-tab" id="portal-payslips-tab" type="button" role="tab" aria-selected="false" aria-controls="portal-payslips-panel" data-portal-tab="payslips" tabindex="-1">Payslips</button>
-            <button class="portal-tab" id="portal-profile-tab" type="button" role="tab" aria-selected="false" aria-controls="portal-profile-panel" data-portal-tab="profile" tabindex="-1">Profile</button>
-          </div>
-
-          <section class="portal-tab-panel" id="portal-overview-panel" role="tabpanel" aria-labelledby="portal-overview-tab" data-portal-panel="overview">
+        <section class="portal-workspace panel" aria-label="My payroll">
             <div class="review-summary-grid portal-summary-grid" aria-label="Selected period totals" aria-live="polite">
               <article class="review-summary-card"><span><small>Hours worked</small><strong id="portal-hours-total">0.00</strong></span></article>
               <article class="review-summary-card"><span><small>Gross pay</small><strong id="portal-gross-total">₱0.00</strong></span></article>
@@ -98,78 +35,5 @@
                 <button class="button button-outline button-small" type="button" data-open-latest-payslip>View statement</button>
               </section>
             </div>
-          </section>
-
-          <section class="portal-tab-panel" id="portal-records-panel" role="tabpanel" aria-labelledby="portal-records-tab" data-portal-panel="time-records" hidden>
-            <div class="portal-panel-heading"><div><span class="eyebrow">MY ATTENDANCE</span><h2>Time records</h2><p id="portal-record-period">—</p></div>
-              <span class="portal-panel-count"><strong id="portal-record-count-copy">0</strong> records</span>
-            </div>
-            <div class="portal-table-wrap"><table class="portal-records-table">
-              <thead><tr><th>WORK DATE</th><th>TIME IN</th><th>TIME OUT</th><th>BREAK</th><th>HOURS</th></tr></thead>
-              <tbody id="portal-records-body"></tbody>
-            </table></div>
-            <div class="portal-table-footer"><span>Showing <strong id="portal-record-count-footer">0</strong> records</span></div>
-          </section>
-
-          <section class="portal-tab-panel" id="portal-payslips-panel" role="tabpanel" aria-labelledby="portal-payslips-tab" data-portal-panel="payslips" hidden>
-            <div class="portal-panel-heading"><div><span class="eyebrow">MY PAY HISTORY</span><h2>Payslips</h2><p id="portal-payslip-period">Approved payroll statements</p></div>
-              <span class="portal-panel-count"><strong id="portal-payslip-count">0</strong> available</span>
-            </div>
-            <div class="portal-table-wrap"><table class="portal-records-table portal-payslips-table">
-              <thead><tr><th>PAY PERIOD</th><th>HOURS</th><th>GROSS PAY</th><th>NET PAY</th><th>STATUS</th><th>ACTION</th></tr></thead>
-              <tbody id="portal-payslips-body"></tbody>
-            </table></div>
-          </section>
-
-          <section class="portal-tab-panel" id="portal-profile-panel" role="tabpanel" aria-labelledby="portal-profile-tab" data-portal-panel="profile" hidden>
-            <div class="portal-panel-heading"><div><span class="eyebrow">MY DETAILS</span><h2>Employee profile</h2></div>
-              <span class="portal-profile-status" id="portal-profile-status">—</span>
-            </div>
-            <div class="portal-profile-card"><div class="portal-profile-avatar" id="portal-profile-avatar" aria-hidden="true">—</div>
-              <div class="portal-profile-identity"><strong id="portal-employee-name">—</strong><span id="portal-employee-position">—</span></div>
-            </div>
-            <dl class="portal-profile-grid">
-              <div><dt>Employee number</dt><dd id="portal-employee-number">—</dd></div>
-              <div><dt>Email address</dt><dd id="portal-employee-email">—</dd></div>
-              <div><dt>Department</dt><dd id="portal-employee-department">—</dd></div>
-              <div><dt>Hourly rate</dt><dd id="portal-employee-rate">—</dd></div>
-            </dl>
-            <p>For profile changes, contact your payroll administrator.</p>
-          </section>
         </section>
-        <footer class="dashboard-footer"><span>PSU Part-Time Payroll</span></footer>
-      </div>
-    </main>
-  </div>
-
-  <dialog class="payslip-dialog" id="payslip-dialog" aria-labelledby="payslip-dialog-title">
-    <article class="payslip-document">
-      <header class="payslip-document-header"><span class="payslip-brand-mark" aria-hidden="true">P</span><span><strong>PSU Part-Time Staff Payroll</strong><small>Approved employee pay statement</small></span></header>
-      <div class="payslip-title-row"><div><span class="eyebrow">PAY PERIOD</span><h2 id="payslip-dialog-title">Payslip</h2><p id="payslip-period-label">—</p></div><span class="payslip-run-reference" id="payslip-run-reference">—</span></div>
-      <section class="payslip-employee-grid" aria-label="Employee details">
-        <div><small>Employee</small><strong id="payslip-employee-name">—</strong></div>
-        <div><small>Employee ID</small><strong id="payslip-employee-number">—</strong></div>
-        <div><small>Hourly rate</small><strong id="payslip-hourly-rate">—</strong></div>
-      </section>
-      <section class="payslip-earnings-section" aria-label="Pay details">
-        <div class="payslip-section-heading"><h3>Earnings and deductions</h3><span>PHP</span></div>
-        <div class="payslip-line-item"><span>Regular hours</span><strong id="payslip-hours">0.00</strong></div>
-        <div class="payslip-line-item"><span>Overtime hours</span><strong id="payslip-overtime-hours">0.00</strong></div>
-        <div class="payslip-line-item"><span>Gross pay</span><strong id="payslip-gross">₱0.00</strong></div>
-        <div id="payslip-deduction-lines"></div>
-        <div class="payslip-line-item payslip-total-deductions"><span>Total deductions</span><strong id="payslip-total-deductions">₱0.00</strong></div>
-      </section>
-      <div class="payslip-net-pay"><span>NET PAY</span><strong id="payslip-net">₱0.00</strong></div>
-      <footer class="payslip-receipt-footer">
-        <span><strong>PSU Payroll System</strong><small>Computer-generated pay statement</small></span>
-        <span class="payslip-approved-seal" aria-label="Approved"><strong>APPROVED</strong><small>Payroll Office</small></span>
-      </footer>
-      <div class="payslip-dialog-actions">
-        <button class="button button-outline" type="button" data-close-portal-payslip>Close</button>
-        <button class="button button-primary" type="button" data-download-portal-payslip>Download PDF</button>
-      </div>
-    </article>
-  </dialog>
-  <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
-</body>
-</html>
+{% endblock %}
