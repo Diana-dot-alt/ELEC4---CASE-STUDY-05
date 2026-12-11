@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en" class="portal-document">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#243b32">
+  <title>{% block title %}Employee Portal{% endblock %} | PSU Part-Time Payroll</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <script src="/static/js/main.js" defer></script>
+</head>
+<body class="dashboard-page payslips-page portal-page">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <div class="app-shell" id="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Employee portal navigation">
+      <div class="sidebar-top">
+        <a class="brand-lockup" href="/portal/index.html" aria-label="Employee portal">
+          <span class="brand-mark" aria-hidden="true">P</span>
+          <span class="brand-copy"><strong>PSU Payroll</strong><small>Employee portal</small></span>
+        </a>
+        <button class="icon-button sidebar-close" type="button" aria-label="Close navigation" data-sidebar-toggle>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="sidebar-section-label">MY WORKSPACE</div>
+      <nav class="side-nav">
+        {% for key, label, url in [
+          ('overview', 'Overview', '/portal/index.html'),
+          ('time-records', 'Time records', '/portal/time-records.html'),
+          ('payslips', 'Payslips', '/portal/payslips.html'),
+          ('profile', 'Profile', '/portal/profile.html')] %}
+        <a class="nav-link{% if page == key %} active{% endif %}" href="{{ url }}"{% if page == key %} aria-current="page"{% endif %}><span>{{ label }}</span></a>
+        {% endfor %}
+      </nav>
+      <div class="sidebar-spacer"></div>
+      <a class="nav-link sidebar-logout" href="/" data-logout aria-label="Sign out"><span>Sign out</span></a>
+    </aside>
+    <button class="sidebar-scrim" type="button" aria-label="Close navigation" data-sidebar-toggle></button>
+
+    <main class="main-content" id="main-content" tabindex="-1">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-button menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar" data-sidebar-toggle>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <div class="breadcrumb"><strong>{% block crumb %}Employee portal{% endblock %}</strong></div>
+        </div>
+        <div class="topbar-actions">
+          <span class="today-date" id="today-date"></span>
+          <div class="profile-divider"></div>
+          <div class="dropdown-wrap">
+            <button class="profile-button" type="button" aria-expanded="false" aria-controls="profile-menu" data-dropdown-toggle="profile-menu">
+              <span class="avatar" aria-hidden="true">U</span>
+              <span class="profile-copy"><strong>Account</strong><small>Employee</small></span>
+              <svg class="chevron-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+            </button>
+            <div class="dropdown-menu profile-menu" id="profile-menu" hidden><a href="/" data-logout>Sign out</a></div>
+          </div>
+        </div>
+      </header>
+
+      <div class="page-content portal-content" data-portal-page="{{ page }}">
+        <section class="page-heading portal-page-heading">
+          <div><span class="eyebrow">EMPLOYEE SELF-SERVICE</span><h1>{% block heading %}{% endblock %}</h1><p>{% block intro %}{% endblock %}</p></div>
+        </section>
+        {% block content %}{% endblock %}
+        <footer class="dashboard-footer"><span>PSU Part-Time Payroll</span></footer>
+      </div>
+    </main>
+  </div>
+
+  <dialog class="payslip-dialog" id="payslip-dialog" aria-labelledby="payslip-dialog-title">
+    <article class="payslip-document">
+      <header class="payslip-document-header"><span class="payslip-brand-mark" aria-hidden="true">P</span><span><strong>PSU Part-Time Staff Payroll</strong><small>Approved employee pay statement</small></span></header>
+      <div class="payslip-title-row"><div><span class="eyebrow">PAY PERIOD</span><h2 id="payslip-dialog-title">Payslip</h2><p id="payslip-period-label">—</p></div><span class="payslip-run-reference" id="payslip-run-reference">—</span></div>
+      <section class="payslip-employee-grid" aria-label="Employee details">
+        <div><small>Employee</small><strong id="payslip-employee-name">—</strong></div>
+        <div><small>Employee ID</small><strong id="payslip-employee-number">—</strong></div>
+        <div><small>Hourly rate</small><strong id="payslip-hourly-rate">—</strong></div>
+      </section>
+      <section class="payslip-earnings-section" aria-label="Pay details">
+        <div class="payslip-section-heading"><h3>Earnings and deductions</h3><span>PHP</span></div>
+        <div class="payslip-line-item"><span>Regular hours</span><strong id="payslip-hours">0.00</strong></div>
+        <div class="payslip-line-item"><span>Overtime hours</span><strong id="payslip-overtime-hours">0.00</strong></div>
+        <div class="payslip-line-item"><span>Gross pay</span><strong id="payslip-gross">₱0.00</strong></div>
+        <div id="payslip-deduction-lines"></div>
+        <div class="payslip-line-item payslip-total-deductions"><span>Total deductions</span><strong id="payslip-total-deductions">₱0.00</strong></div>
+      </section>
+      <div class="payslip-net-pay"><span>NET PAY</span><strong id="payslip-net">₱0.00</strong></div>
+      <footer class="payslip-receipt-footer">
+        <span><strong>PSU Payroll System</strong><small>Computer-generated pay statement</small></span>
+        <span class="payslip-approved-seal" aria-label="Approved"><strong>APPROVED</strong><small>Payroll Office</small></span>
+      </footer>
+      <div class="payslip-dialog-actions">
+        <button class="button button-outline" type="button" data-close-portal-payslip>Close</button>
+        <button class="button button-primary" type="button" data-download-portal-payslip>Download PDF</button>
+      </div>
+    </article>
+  </dialog>
+  <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>

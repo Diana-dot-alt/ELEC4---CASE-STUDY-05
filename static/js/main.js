@@ -23,14 +23,22 @@
 
   window.payrollApi = { apiFetch, getCsrfToken: () => csrfToken };
 
+  const isProtectedPage = !!document.querySelector('.profile-button') && !document.querySelector('#login-form');
+
   apiFetch('/api/me')
     .then((data) => {
       csrfToken = data?.csrf_token || '';
-      if (!data.user) return;
+      if (!data.user) {
+        if (isProtectedPage) window.location.replace('/');
+        return;
+      }
       const roleLabels = { payroll_clerk: 'HR / Payroll Clerk', employee: 'Employee' };
       const accountName = data.employee?.full_name || data.user.username || data.user.email;
       document.querySelectorAll('.profile-copy strong').forEach((element) => {
         element.textContent = accountName;
+      });
+      document.querySelectorAll('.profile-menu-name').forEach((element) => {
+        element.textContent = data.user.email || accountName;
       });
       document.querySelectorAll('.profile-copy small').forEach((element) => {
         element.textContent = roleLabels[data.user.role] || 'Account';
@@ -42,14 +50,19 @@
     })
     .catch((error) => showToast(error.message));
 
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted && isProtectedPage) window.location.reload();
+  });
+
   document.querySelectorAll('[data-logout]').forEach((control) => {
     control.addEventListener('click', async (event) => {
       event.preventDefault();
       try {
         await apiFetch('/api/logout', { method: 'POST' });
-        window.location.assign('/');
       } catch (error) {
-        showToast(error.message);
+        // session already gone; still leave the page
+      } finally {
+        window.location.replace('/');
       }
     });
   });
@@ -57,6 +70,19 @@
   const loginForm = document.querySelector('#login-form');
   const password = document.querySelector('#password');
   const passwordToggle = document.querySelector('[data-password-toggle]');
+
+  document.querySelectorAll('[data-open-info-dialog]').forEach((button) => {
+    const dialog = document.getElementById(button.dataset.openInfoDialog);
+    if (!dialog) return;
+
+    button.addEventListener('click', () => dialog.showModal());
+    dialog.querySelectorAll('[data-close-info-dialog]').forEach((closeButton) => {
+      closeButton.addEventListener('click', () => dialog.close());
+    });
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+  });
 
   if (password && passwordToggle) {
     passwordToggle.addEventListener('click', () => {
@@ -564,6 +590,30 @@
     const form = document.querySelector('#rate-form');
     if (!tableBody || !dialog || !viewDialog || !form) return;
 
+    // The details open in a popup. If the page still has the old panel under the table,
+    // replace it with the popup so the page works without a template change.
+    let detailsDialog = document.querySelector('#rate-details-dialog');
+    if (!detailsDialog) {
+      document.querySelector('.rate-details-panel')?.remove();
+      document.body.insertAdjacentHTML('beforeend', `<dialog class="rate-details-dialog" id="rate-details-dialog" aria-labelledby="rate-details-title">
+        <div class="rate-details-dialog-body">
+          <div class="dialog-heading">
+            <div>
+              <span class="eyebrow">RATE SET DETAILS</span>
+              <h2 id="rate-details-title">Rate details</h2>
+              <p id="rate-details-subtitle">Select a rate set to view its configured rules.</p>
+            </div>
+            <div class="rate-details-head-actions">
+              <span class="status-badge rate-detail-status" id="rate-detail-status"><span></span>Active</span>
+              <button class="icon-button dialog-close" type="button" aria-label="Close details" data-close-rate-details>×</button>
+            </div>
+          </div>
+          <div class="rate-rule-grid" id="rate-rule-grid"></div>
+          <div class="overtime-detail" id="overtime-detail"></div>
+        </div>
+      </dialog>`);
+      detailsDialog = document.querySelector('#rate-details-dialog');
+    }
     const errorMessage = document.querySelector('#rate-form-error');
     const ruleRows = document.querySelector('#deduction-rule-form-rows');
     const fields = {
@@ -586,7 +636,7 @@
     const statusClass = (status) => `rate-status-${status.toLocaleLowerCase()}`;
     const formatRuleValue = (rule) => rule.calculation_method === 'percent'
       ? `${moneyFormat.format(Number(rule.value))}%`
-      : `?${moneyFormat.format(Number(rule.value))}`;
+      : `₱${moneyFormat.format(Number(rule.value))}`;
 
     const renderRateDetails = (selected) => {
       const overtime = selected.overtime_rules[0];
@@ -599,20 +649,20 @@
       statusBadge.className = `status-badge rate-detail-status ${statusClass(selected.status)}`;
       statusBadge.innerHTML = `<span></span>${escapeHtml(selected.status)}`;
       title.textContent = selected.name;
-      subtitle.textContent = `Effective ${formatDate(selected.effective_from)} ? ${formatDate(selected.effective_to)}.`;
+      subtitle.textContent = `Effective ${formatDate(selected.effective_from)} – ${formatDate(selected.effective_to)}.`;
       grid.innerHTML = selected.deduction_rules.map((rule) => `<article class="rate-rule-card">
         <h3>${escapeHtml(rule.name)} <small>(${escapeHtml(rule.code)})</small></h3>
         <div class="rate-rule-value">${escapeHtml(formatRuleValue(rule))}</div>
         <div class="rate-rule-method">${rule.calculation_method === 'percent' ? 'Percentage' : 'Fixed amount'}</div>
         <div class="rate-rule-limits">
-          <span>Threshold<strong>?${moneyFormat.format(Number(rule.threshold))}</strong></span>
-          <span>Cap<strong>${rule.cap === null ? 'None' : `?${moneyFormat.format(Number(rule.cap))}`}</strong></span>
+          <span>Threshold<strong>₱${moneyFormat.format(Number(rule.threshold))}</strong></span>
+          <span>Cap<strong>${rule.cap === null ? 'None' : `₱${moneyFormat.format(Number(rule.cap))}`}</strong></span>
         </div>
       </article>`).join('');
       overtimeDetail.innerHTML = overtime
-        ? `<span class="overtime-detail-icon" aria-hidden="true">?</span>
+        ? `<span class="overtime-detail-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
           <span class="overtime-detail-copy"><strong>Overtime rule</strong><small>Threshold: ${escapeHtml(overtime.threshold_hours)} hours</small></span>
-          <span class="overtime-detail-value">${moneyFormat.format(Number(overtime.multiplier))}?</span>`
+          <span class="overtime-detail-value">${moneyFormat.format(Number(overtime.multiplier))}×</span>`
         : '<p>No overtime rule is configured.</p>';
     };
 
@@ -631,7 +681,7 @@
           : '';
         return `<tr class="${selectedClass}">
           <td><span class="rate-set-name-cell"><strong>${escapeHtml(item.name)}</strong><small>${item.deduction_rules.length} deduction rule${item.deduction_rules.length === 1 ? '' : 's'}</small></span></td>
-          <td class="rate-period-cell">${escapeHtml(formatDate(item.effective_from))} ? ${escapeHtml(formatDate(item.effective_to))}</td>
+          <td class="rate-period-cell">${escapeHtml(formatDate(item.effective_from))} – ${escapeHtml(formatDate(item.effective_to))}</td>
           <td><span class="rate-rule-count">${item.deduction_rules.length} deduction rules + overtime</span></td>
           <td><span class="rate-set-status ${statusClass(item.status)}"><span></span>${escapeHtml(item.status)}</span></td>
           <td><span class="rate-row-actions">
@@ -733,7 +783,7 @@
             deductions,
           }),
         });
-        selectedSetId = result.rate_set.id;
+        selectedSetId = null;
         if (!await loadRateSets()) return;
         if (dialog.open) dialog.close();
         resetForm();
@@ -743,6 +793,19 @@
         errorMessage.hidden = false;
       }
     });
+
+    if (detailsDialog) {
+      detailsDialog.querySelectorAll('[data-close-rate-details]').forEach((button) => {
+        button.addEventListener('click', () => detailsDialog.close());
+      });
+      detailsDialog.addEventListener('click', (event) => {
+        if (event.target === detailsDialog) detailsDialog.close();
+      });
+      detailsDialog.addEventListener('close', () => {
+        selectedSetId = null;
+        renderRateSets();
+      });
+    }
 
     tableBody.addEventListener('click', async (event) => {
       const selectButton = event.target.closest('[data-select-rate]');
@@ -1258,7 +1321,7 @@
         rateSets = configData.rate_sets;
         timeRecords = recordData.time_records;
         periodSelect.innerHTML = '<option value="">Select a payroll period</option>' + periods.map((item) =>
-          `<option value="${item.id}">${escapeHtml(item.name)} (${escapeHtml(item.start_date)} ? ${escapeHtml(item.end_date)})</option>`
+          `<option value="${item.id}">${escapeHtml(item.name)} (${escapeHtml(item.start_date)} – ${escapeHtml(item.end_date)})</option>`
         ).join('');
         updateInputs();
       } catch (error) {
@@ -1337,7 +1400,7 @@
         summary.gross.textContent = moneyFormat.format(Number(run.total_gross));
         summary.deductions.textContent = moneyFormat.format(Number(run.total_deductions));
         summary.net.textContent = moneyFormat.format(Number(run.total_net));
-        summary.caption.textContent = `${run.period_name} ? ${run.run_number}`;
+        summary.caption.textContent = `${run.period_name} · ${run.run_number}`;
         summary.resultStatus.textContent = `Saved as ${run.status}. Submit the run for review.`;
         tableFooter.hidden = true;
         tableFooter.innerHTML = '';
@@ -1452,8 +1515,8 @@
         const response = await window.payrollApi.apiFetch(`/api/payroll-runs/${run.id}`);
         const details = response.payroll_run;
         document.querySelector('#review-dialog-title').textContent = details.run_number;
-        document.querySelector('#review-dialog-subtitle').textContent = `${details.items.length} employees ? ${details.status}`;
-        document.querySelector('#review-detail-period').textContent = `${details.period_name} (${details.start_date} ? ${details.end_date})`;
+        document.querySelector('#review-dialog-subtitle').textContent = `${details.items.length} employees · ${details.status}`;
+        document.querySelector('#review-detail-period').textContent = `${details.period_name} (${details.start_date} – ${details.end_date})`;
         document.querySelector('#review-detail-preparer').textContent = details.created_by_username;
         document.querySelector('#review-detail-rates').textContent = details.rate_set_name;
         document.querySelector('#review-detail-status').textContent = statusLabel(details.status);
@@ -1580,6 +1643,7 @@
     let payslips = [];
     let currentRun = null;
     let currentPayslipId = null;
+    let canPay = false;
 
     const selectedRun = () => runs.find((run) => String(run.id) === runSelect.value);
     const parseBreakdown = (item) => JSON.parse(item.calculation_breakdown || '{}');
@@ -1609,7 +1673,12 @@
         <td class="payroll-numeric">${moneyFormat.format(Number(item.gross_pay))}</td>
         <td class="payroll-numeric payroll-emphasis">${moneyFormat.format(Number(item.net_pay))}</td>
         <td><span class="review-status review-status-approved"><span></span>Approved</span></td>
-        <td><button class="review-open-button" type="button" data-open-payslip="${item.id}">View</button></td>
+        <td>${payoutBadge(item.payout_status)}</td>
+        <td class="payslip-actions"><button class="review-open-button" type="button" data-open-payslip="${item.id}">View</button>${canPay
+          ? `<button class="review-open-button review-pay-button" type="button" data-pay-payslip="${item.id}">${
+            ['Paid', 'Paid (demo)'].includes(payoutLabel(item.payout_status)) ? 'Details'
+              : ['Processing', 'Needs checking'].includes(payoutLabel(item.payout_status)) ? 'Status' : 'Pay'
+          }</button>` : ''}</td>
       </tr>`).join('');
       document.querySelector('#payslip-empty-state').hidden = visible.length > 0;
       document.querySelector('#payslip-visible-count').textContent = String(visible.length);
@@ -1621,7 +1690,7 @@
       const totalHours = run.items.reduce((sum, item) => sum + Number(item.regular_hours) + Number(item.overtime_hours), 0);
       document.querySelector('#register-run-id').textContent = run.run_number;
       document.querySelector('#register-period').textContent = run.period_name;
-      document.querySelector('#register-row-count').textContent = `${run.items.length} employees ? ${hoursFormat.format(totalHours)} hours`;
+      document.querySelector('#register-row-count').textContent = `${run.items.length} employees · ${hoursFormat.format(totalHours)} hours`;
       registerBody.innerHTML = run.items.map((item) => `<tr>
         <td><span class="payroll-person-copy"><strong>${escapeHtml(item.full_name)}</strong><small>${escapeHtml(item.employee_number)}</small></span></td>
         <td class="payroll-numeric">${hoursFormat.format(Number(item.regular_hours))}</td>
@@ -1658,14 +1727,16 @@
     };
     const loadRuns = async () => {
       try {
-        const [runData, payslipData] = await Promise.all([
+        const [runData, payslipData, account] = await Promise.all([
           window.payrollApi.apiFetch('/api/payroll-runs'),
           window.payrollApi.apiFetch('/api/payslips'),
+          window.payrollApi.apiFetch('/api/me'),
         ]);
+        canPay = account.user?.role === 'payroll_clerk';
         runs = runData.payroll_runs.filter((run) => run.status === 'Approved');
         payslips = payslipData.payslips;
         runSelect.innerHTML = runs.length
-          ? runs.map((run) => `<option value="${run.id}">${escapeHtml(run.period_name)} ? ${escapeHtml(run.run_number)}</option>`).join('')
+          ? runs.map((run) => `<option value="${run.id}">${escapeHtml(run.period_name)} · ${escapeHtml(run.run_number)}</option>`).join('')
           : '<option value="">No approved payroll runs</option>';
         if (runs.length) {
           runSelect.value = String(runs[0].id);
@@ -1684,7 +1755,7 @@
         const item = response.payslip;
         currentPayslipId = itemId;
         document.querySelector('#payslip-dialog-title').textContent = item.period_name;
-        document.querySelector('#payslip-period-label').textContent = `${item.start_date} ? ${item.end_date}`;
+        document.querySelector('#payslip-period-label').textContent = `${item.start_date} – ${item.end_date}`;
         document.querySelector('#payslip-run-reference').textContent = item.run_number;
         document.querySelector('#payslip-employee-name').textContent = item.full_name;
         document.querySelector('#payslip-employee-number').textContent = item.employee_number;
@@ -1739,7 +1810,106 @@
     payslipBody.addEventListener('click', (event) => {
       const button = event.target.closest('[data-open-payslip]');
       if (button) openPayslip(Number(button.dataset.openPayslip));
+      const payButton = event.target.closest('[data-pay-payslip]');
+      if (payButton) openPayout(Number(payButton.dataset.payPayslip));
     });
+
+    // Xendit salary payout (Payroll Clerk only)
+    const payoutDialog = document.querySelector('#payout-dialog');
+    const payoutFields = ['#payout-channel', '#payout-holder', '#payout-number']
+      .map((selector) => document.querySelector(selector));
+    const [payoutChannel, payoutHolder, payoutNumber] = payoutFields;
+    const payoutSend = document.querySelector('#payout-send');
+    const payoutRefresh = document.querySelector('#payout-refresh');
+    let payoutItemId = null;
+    let payoutAmount = 0;
+
+    const openPayout = async (itemId) => {
+      try {
+        const info = await window.payrollApi.apiFetch(`/api/payouts/payslips/${itemId}`);
+        payoutItemId = itemId;
+        payoutAmount = Number(info.amount);
+        const payout = info.payout;
+        const label = payout ? payoutLabel(payout.status) : null;
+        const unconfirmed = Boolean(payout && !payout.xendit_id && label !== 'Failed');
+        const locked = Boolean(payout && label !== 'Failed');
+        const saved = (unconfirmed ? payout : info.account) || {};
+        payoutChannel.innerHTML = Object.entries(info.channels)
+          .map(([code, name]) => `<option value="${code}">${escapeHtml(name)}</option>`).join('');
+        payoutChannel.value = saved.channel_code || 'PH_GCASH';
+        payoutHolder.value = saved.account_holder_name || info.employee_name;
+        payoutNumber.value = saved.account_number || '';
+        payoutFields.forEach((field) => { field.disabled = locked; });
+        document.querySelector('#payout-summary').textContent =
+          `${info.employee_name} · ${moneyFormat.format(payoutAmount)}`;
+        const modeNote = {
+          demo: 'DEMO MODE: simulation only. Xendit is not contacted and no money is sent.',
+          test: 'TEST MODE: no real money is sent.',
+          live: 'LIVE MODE: real money will be sent.',
+          off: 'Xendit is not set up on the server (XENDIT_SECRET_KEY).',
+        }[info.mode];
+        const hint = {
+          'Processing': 'Xendit is still processing this payment. Use Check status in a moment.',
+          'Paid': 'This salary has been paid.',
+          'Paid (demo)': 'This salary was paid in demo mode.',
+          'Failed': 'This payment failed. You can correct the details and send again.',
+          'Needs checking': 'The result is unclear. Press Check status before sending again.',
+        }[label] || '';
+        const modeChip = { demo: 'DEMO', test: 'TEST MODE', live: 'LIVE', off: 'NOT SET UP' }[info.mode];
+        const reason = payout && payout.failure_reason && label === 'Failed'
+          ? `<div class="payout-notice-reason">${escapeHtml(payout.failure_reason)}</div>` : '';
+        const notice = document.querySelector('#payout-notice');
+        notice.className = `portal-request-disclaimer payout-notice payout-notice-${info.mode}`;
+        notice.innerHTML = `<div class="payout-notice-top"><span class="payout-mode-chip">${modeChip}</span>${
+          payout ? payoutBadge(payout.status) : ''}</div>
+          <div class="payout-notice-text">${escapeHtml(hint || modeNote)}</div>${reason}
+          <div class="payout-notice-sub">${escapeHtml(modeNote)}${payout ? ` (${escapeHtml(payout.status)})` : ''}</div>`;
+        payoutSend.disabled = info.mode === 'off' || (locked && !unconfirmed);
+        payoutSend.textContent = unconfirmed ? 'Retry payment' : 'Send payment';
+        payoutRefresh.disabled = info.mode === 'off' || info.mode === 'demo' || !payout;
+        payoutRefresh.textContent = 'Check status';
+        if (!payoutDialog.open) payoutDialog.showModal();
+      } catch (error) {
+        showToast(error.message);
+      }
+    };
+
+    const reloadPayslips = async () => {
+      payslips = (await window.payrollApi.apiFetch('/api/payslips')).payslips;
+      renderPayslips();
+    };
+
+    const runPayoutAction = async (url, body) => {
+      payoutSend.disabled = true;
+      payoutRefresh.disabled = true;
+      (url.endsWith('/refresh') ? payoutRefresh : payoutSend).textContent =
+        url.endsWith('/refresh') ? 'Checking…' : 'Sending…';
+      try {
+        const result = await window.payrollApi.apiFetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body || {}),
+        });
+        showToast(`Payment status: ${payoutLabel(result.payout.status)}`, 'success');
+      } catch (error) {
+        showToast(error.message, 'error');
+      }
+      await openPayout(payoutItemId);
+      await reloadPayslips().catch((error) => showToast(error.message));
+    };
+
+    document.querySelector('#payout-form').addEventListener('submit', (event) => {
+      event.preventDefault();
+      const channelName = payoutChannel.options[payoutChannel.selectedIndex].text;
+      if (!window.confirm(`Send ${moneyFormat.format(payoutAmount)} to ${payoutHolder.value} (${channelName} ${payoutNumber.value})?`)) return;
+      runPayoutAction(`/api/payouts/payslips/${payoutItemId}`, {
+        channel_code: payoutChannel.value,
+        account_holder_name: payoutHolder.value,
+        account_number: payoutNumber.value,
+      });
+    });
+    payoutRefresh.addEventListener('click', () => runPayoutAction(`/api/payouts/payslips/${payoutItemId}/refresh`));
+    document.querySelector('#payout-close').addEventListener('click', () => payoutDialog.close());
     document.querySelectorAll('[data-close-payslip]').forEach((button) => button.addEventListener('click', () => dialog.close()));
     dialog.addEventListener('click', (event) => {
       if (event.target === dialog) dialog.close();
@@ -1879,7 +2049,7 @@
         document.querySelector('#pipeline-records').textContent = String(run.records_processed);
         document.querySelector('#pipeline-feedback').textContent = `${run.error_count} row error${run.error_count === 1 ? '' : 's'} recorded.`;
         document.querySelector('#pipeline-ready-badge').textContent = run.status;
-        pipelineList.innerHTML = data.stages.map((stage) => `<li><strong>${escapeHtml(stage.stage_name)}</strong><span>${escapeHtml(stage.status)} ? ${stage.records_processed} processed ? ${stage.error_count} errors</span></li>`).join('')
+        pipelineList.innerHTML = data.stages.map((stage) => `<li><strong>${escapeHtml(stage.stage_name)}</strong><span>${escapeHtml(stage.status)} · ${stage.records_processed} processed · ${stage.error_count} errors</span></li>`).join('')
           || '<li>No pipeline stages have been recorded.</li>';
       } catch (error) {
         showToast(error.message);
@@ -1941,7 +2111,7 @@
       pipelineRuns = pipelineData.pipeline_runs;
       const pipelineSelect = document.querySelector('#pipeline-run-select');
       pipelineSelect.innerHTML = pipelineRuns.length
-        ? pipelineRuns.map((run) => `<option value="${run.id}">#${run.id} ? ${escapeHtml(run.pipeline_type)}</option>`).join('')
+        ? pipelineRuns.map((run) => `<option value="${run.id}">#${run.id} · ${escapeHtml(run.pipeline_type)}</option>`).join('')
         : '<option value="">No pipeline runs</option>';
       const auditData = await window.payrollApi.apiFetch('/api/reports/audit-logs');
       auditEntries = auditData.audit_logs;
@@ -1954,11 +2124,29 @@
     });
   }
 
-  function showToast(message) {
+  function payoutLabel(status) {
+    if (!status) return 'Not yet paid';
+    if (status === 'SUCCEEDED') return 'Paid';
+    if (status === 'DEMO_SUCCEEDED') return 'Paid (demo)';
+    if (['FAILED', 'CANCELLED', 'REVERSED', 'REJECTED', 'COMPLIANCE_REJECTED'].includes(status)) return 'Failed';
+    if (status === 'UNKNOWN') return 'Needs checking';
+    return 'Processing';
+  }
+
+  function payoutBadge(status) {
+    const label = payoutLabel(status);
+    const tone = {
+      'Paid': 'paid', 'Paid (demo)': 'paid', 'Failed': 'failed',
+      'Needs checking': 'warn', 'Processing': 'processing', 'Not yet paid': 'none',
+    }[label] || 'none';
+    return `<span class="pay-badge pay-badge-${tone}"><span></span>${label}</span>`;
+  }
+
+  function showToast(message, type = 'info') {
     const region = document.querySelector('#toast-region');
     if (!region) return;
     const toast = document.createElement('div');
-    toast.className = 'toast';
+    toast.className = `toast toast-${type}`;
     toast.setAttribute('role', 'status');
     toast.textContent = message;
     region.append(toast);
@@ -2058,11 +2246,18 @@
   }
 
   function initializeEmployeePortal() {
+    const portalPage = document.querySelector('[data-portal-page]');
+    const payslipDialog = document.querySelector('#payslip-dialog');
+    if (!portalPage || !payslipDialog) return;
+    // Each sidebar link is its own page, so any of these may be missing.
     const periodSelect = document.querySelector('#portal-period-select');
     const recordsBody = document.querySelector('#portal-records-body');
     const payslipsBody = document.querySelector('#portal-payslips-body');
-    const payslipDialog = document.querySelector('#payslip-dialog');
-    if (!periodSelect || !recordsBody || !payslipsBody || !payslipDialog) return;
+    const setText = (selector, value) => {
+      const element = document.querySelector(selector);
+      if (element) element.textContent = value;
+    };
+    const selectedPayslip = () => payslips.find((slip) => String(slip.id) === periodSelect?.value);
 
     const moneyFormat = new Intl.NumberFormat('en-PH', {
       style: 'currency',
@@ -2109,7 +2304,7 @@
     };
 
     const renderRecords = () => {
-      const selectedSlip = payslips.find((slip) => String(slip.id) === periodSelect.value);
+      const selectedSlip = selectedPayslip();
       const filtered = selectedSlip
         ? timeRecords.filter((record) => record.work_date >= selectedSlip.start_date
           && record.work_date <= selectedSlip.end_date)
@@ -2128,25 +2323,26 @@
         </tr>`;
       }).join('');
       const emptyRow = '<tr><td colspan="5">No time records for this period.</td></tr>';
-      recordsBody.innerHTML = rows || emptyRow;
+      if (recordsBody) recordsBody.innerHTML = rows || emptyRow;
       const overviewBody = document.querySelector('#portal-overview-records');
-      overviewBody.innerHTML = filtered.slice(0, 3).map((record) => {
+      if (overviewBody) overviewBody.innerHTML = filtered.slice(0, 3).map((record) => {
         const hours = Number(record.regular_hours || 0) + Number(record.overtime_hours || 0);
         return `<tr><td>${escapeHtml(formatDate(record.work_date))}</td>
           <td class="portal-numeric">${hoursFormat.format(hours)}</td>
           <td><span class="portal-record-status">${escapeHtml(record.status)}</span></td></tr>`;
       }).join('') || '<tr><td colspan="3">No time records for this period.</td></tr>';
-      document.querySelector('#portal-record-count').textContent = String(filtered.length);
-      document.querySelector('#portal-record-count-copy').textContent = String(filtered.length);
-      document.querySelector('#portal-record-count-footer').textContent = String(filtered.length);
-      document.querySelector('#portal-hours-total').textContent = hoursFormat.format(totalHours);
-      document.querySelector('#portal-current-period').textContent = selectedSlip
-        ? displayPeriod(selectedSlip) : 'All recorded time';
-      document.querySelector('#portal-record-period').textContent = selectedSlip
-        ? `Showing ${displayPeriod(selectedSlip)}` : 'All recorded time';
+      setText('#portal-record-count', String(filtered.length));
+      setText('#portal-record-count-copy', String(filtered.length));
+      setText('#portal-record-count-footer', String(filtered.length));
+      setText('#portal-hours-total', hoursFormat.format(totalHours));
+      setText('#portal-current-period', selectedSlip
+        ? displayPeriod(selectedSlip) : 'All recorded time');
+      setText('#portal-record-period', selectedSlip
+        ? `Showing ${displayPeriod(selectedSlip)}` : 'All recorded time');
     };
 
     const renderPayslips = () => {
+      if (!payslipsBody) return;
       payslipsBody.innerHTML = payslips.map((slip) => `<tr>
         <td><span class="payroll-person-copy"><strong>${escapeHtml(slip.period_name)}</strong>
           <small>${escapeHtml(displayPeriod(slip))}</small></span></td>
@@ -2154,22 +2350,24 @@
         <td class="portal-numeric">${moneyFormat.format(Number(slip.gross_pay))}</td>
         <td class="portal-numeric portal-pay-emphasis">${moneyFormat.format(Number(slip.net_pay))}</td>
         <td><span class="portal-record-status">${escapeHtml(slip.status)}</span></td>
+        <td><span class="portal-record-status">${payoutLabel(slip.payout_status)}</span></td>
         <td><button class="button button-outline button-small" type="button" data-open-payslip-id="${slip.id}">View statement</button></td>
-      </tr>`).join('') || '<tr><td colspan="6">No approved payslips are available.</td></tr>';
-      document.querySelector('#portal-payslip-count').textContent = String(payslips.length);
-      document.querySelector('#portal-payslip-period').textContent = payslips.length
-        ? 'Approved payroll statements' : 'No approved payroll statements are available.';
+      </tr>`).join('') || '<tr><td colspan="7">No approved payslips are available.</td></tr>';
+      setText('#portal-payslip-count', String(payslips.length));
+      setText('#portal-payslip-period', payslips.length
+        ? 'Approved payroll statements' : 'No approved payroll statements are available.');
     };
 
     const renderSelectedPayslip = () => {
-      const slip = payslips.find((item) => String(item.id) === periodSelect.value);
-      document.querySelector('#portal-gross-total').textContent = moneyFormat.format(Number(slip?.gross_pay || 0));
-      document.querySelector('#portal-deductions-total').textContent = moneyFormat.format(Number(slip?.total_deductions || 0));
-      document.querySelector('#portal-net-total').textContent = moneyFormat.format(Number(slip?.net_pay || 0));
-      document.querySelector('#portal-latest-run').textContent = slip?.run_number || '—';
-      document.querySelector('#portal-latest-period').textContent = slip ? displayPeriod(slip) : 'No approved payslip available';
-      document.querySelector('#portal-latest-net').textContent = moneyFormat.format(Number(slip?.net_pay || 0));
-      document.querySelector('[data-open-latest-payslip]').disabled = !slip;
+      const slip = selectedPayslip();
+      setText('#portal-gross-total', moneyFormat.format(Number(slip?.gross_pay || 0)));
+      setText('#portal-deductions-total', moneyFormat.format(Number(slip?.total_deductions || 0)));
+      setText('#portal-net-total', moneyFormat.format(Number(slip?.net_pay || 0)));
+      setText('#portal-latest-run', slip?.run_number || '—');
+      setText('#portal-latest-period', slip ? displayPeriod(slip) : 'No approved payslip available');
+      setText('#portal-latest-net', moneyFormat.format(Number(slip?.net_pay || 0)));
+      const latestButton = document.querySelector('[data-open-latest-payslip]');
+      if (latestButton) latestButton.disabled = !slip;
       renderRecords();
     };
 
@@ -2199,13 +2397,16 @@
       }
     };
 
-    periodSelect.addEventListener('change', renderSelectedPayslip);
-    payslipsBody.addEventListener('click', (event) => {
+    periodSelect?.addEventListener('change', () => {
+      try { sessionStorage.setItem('portal-period', periodSelect.value); } catch { /* optional */ }
+      renderSelectedPayslip();
+    });
+    payslipsBody?.addEventListener('click', (event) => {
       const button = event.target.closest('[data-open-payslip-id]');
       if (button) openPayslip(button.dataset.openPayslipId);
     });
-    document.querySelector('[data-open-latest-payslip]').addEventListener('click', () => {
-      if (periodSelect.value) openPayslip(periodSelect.value);
+    document.querySelector('[data-open-latest-payslip]')?.addEventListener('click', () => {
+      if (periodSelect?.value) openPayslip(periodSelect.value);
     });
     document.querySelectorAll('[data-close-portal-payslip]').forEach((button) => {
       button.addEventListener('click', () => payslipDialog.close());
@@ -2225,30 +2426,33 @@
     ]).then(([account, records, statements]) => {
       const employee = account.employee;
       if (employee) {
-        document.querySelector('#portal-employee-name').textContent = employee.full_name;
-        document.querySelector('#portal-employee-number').textContent = employee.employee_number;
-        document.querySelector('#portal-employee-email').textContent = employee.email;
-        document.querySelector('#portal-employee-department').textContent = employee.department;
-        document.querySelector('#portal-employee-position').textContent = employee.position;
-        document.querySelector('#portal-employee-rate').textContent = moneyFormat.format(Number(employee.hourly_rate));
-        document.querySelector('#portal-profile-status').textContent = employee.status;
-        document.querySelector('#portal-profile-avatar').textContent = employee.full_name
-          .split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toLocaleUpperCase();
+        setText('#portal-employee-name', employee.full_name);
+        setText('#portal-employee-number', employee.employee_number);
+        setText('#portal-employee-email', employee.email);
+        setText('#portal-employee-department', employee.department);
+        setText('#portal-employee-position', employee.position);
+        setText('#portal-employee-rate', moneyFormat.format(Number(employee.hourly_rate)));
+        setText('#portal-profile-status', employee.status);
+        setText('#portal-profile-avatar', employee.full_name
+          .split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toLocaleUpperCase());
       }
       timeRecords = records.time_records || [];
       payslips = statements.payslips || [];
-      periodSelect.innerHTML = payslips.map((slip) =>
-        `<option value="${slip.id}">${escapeHtml(slip.period_name)} · ${escapeHtml(displayPeriod(slip))}</option>`
-      ).join('') || '<option value="">No approved payslips available</option>';
-      if (payslips.length) {
-        periodSelect.value = String(payslips[0].id);
+      if (periodSelect) {
+        periodSelect.innerHTML = payslips.map((slip) =>
+          `<option value="${slip.id}">${escapeHtml(slip.period_name)} · ${escapeHtml(displayPeriod(slip))}</option>`
+        ).join('') || '<option value="">No approved payslips available</option>';
+        let remembered = null;
+        try { remembered = sessionStorage.getItem('portal-period'); } catch { /* optional */ }
+        const chosen = payslips.find((slip) => String(slip.id) === remembered) || payslips[0];
+        if (chosen) periodSelect.value = String(chosen.id);
       }
       renderPayslips();
       renderSelectedPayslip();
     }).catch((error) => {
       showToast(error.message);
-      recordsBody.innerHTML = '<tr><td colspan="5">Unable to load your time records.</td></tr>';
-      payslipsBody.innerHTML = '<tr><td colspan="6">Unable to load your payslips.</td></tr>';
+      if (recordsBody) recordsBody.innerHTML = '<tr><td colspan="5">Unable to load your time records.</td></tr>';
+      if (payslipsBody) payslipsBody.innerHTML = '<tr><td colspan="7">Unable to load your payslips.</td></tr>';
     });
   }
 })();

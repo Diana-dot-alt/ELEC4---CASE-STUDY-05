@@ -2,7 +2,7 @@ import os
 import re
 
 import click
-from flask import Flask, jsonify, redirect, render_template, session
+from flask import Flask, jsonify, redirect, render_template, request, session
 from werkzeug.security import generate_password_hash
 
 from config import Config
@@ -10,6 +10,7 @@ from database.db import close_db, get_db, init_db
 from routes.auth_routes import auth_bp
 from routes.employee_routes import employee_bp
 from routes.payroll_routes import payroll_bp
+from routes.payout_routes import payout_bp
 from routes.payslip_routes import payslip_bp
 from routes.report_routes import report_bp
 from routes.time_record_routes import time_record_bp
@@ -34,11 +35,18 @@ def create_app(test_config=None):
             import secrets
             session["csrf_token"] = secrets.token_hex(32)
 
+    @app.after_request
+    def no_store(response):
+        if response.mimetype == "text/html" or request.path.startswith("/api/"):
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
     app.register_blueprint(auth_bp)
     app.register_blueprint(employee_bp)
     app.register_blueprint(time_record_bp)
     app.register_blueprint(payroll_bp)
     app.register_blueprint(payslip_bp)
+    app.register_blueprint(payout_bp)
     app.register_blueprint(report_bp)
     app.register_blueprint(api_bp)
 

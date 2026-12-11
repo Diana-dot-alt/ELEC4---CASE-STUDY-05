@@ -197,9 +197,8 @@ def change_password():
 
 
 @auth_bp.post("/logout")
-@login_required
-@csrf_required
 def logout():
-    audit(get_db(), "logout")
+    if session.get("user_id"):
+        audit(get_db(), "logout")
     session.clear()
     return jsonify({"success": True, "message": "Logged out"})

@@ -1,0 +1,24 @@
+{% extends "portal/base.html" %}
+{% set page = "time-records" %}
+{% block title %}Time records{% endblock %}
+{% block crumb %}Time records{% endblock %}
+{% block heading %}Time records{% endblock %}
+{% block intro %}Your recorded work hours.{% endblock %}
+{% block content %}
+        <section class="portal-period-controls panel" aria-label="Select pay period">
+          <label for="portal-period-select">Pay period</label>
+          <select id="portal-period-select"><option value="">No approved payslips available</option></select>
+          <span id="portal-period-note">Select an approved payroll period.</span>
+        </section>
+
+        <section class="portal-workspace panel" aria-label="Time records">
+            <div class="portal-panel-heading"><div><span class="eyebrow">MY ATTENDANCE</span><h2>Time records</h2><p id="portal-record-period">—</p></div>
+              <span class="portal-panel-count"><strong id="portal-record-count-copy">0</strong> records</span>
+            </div>
+            <div class="portal-table-wrap"><table class="portal-records-table">
+              <thead><tr><th>WORK DATE</th><th>TIME IN</th><th>TIME OUT</th><th>BREAK</th><th>HOURS</th></tr></thead>
+              <tbody id="portal-records-body"></tbody>
+            </table></div>
+            <div class="portal-table-footer"><span>Showing <strong id="portal-record-count-footer">0</strong> records</span></div>
+        </section>
+{% endblock %}

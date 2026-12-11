@@ -1,0 +1,23 @@
+{% extends "portal/base.html" %}
+{% set page = "profile" %}
+{% block title %}Profile{% endblock %}
+{% block crumb %}Profile{% endblock %}
+{% block heading %}Profile{% endblock %}
+{% block intro %}Your employee details.{% endblock %}
+{% block content %}
+        <section class="portal-workspace panel" aria-label="Profile">
+            <div class="portal-panel-heading"><div><span class="eyebrow">MY DETAILS</span><h2>Employee profile</h2></div>
+              <span class="portal-profile-status" id="portal-profile-status">—</span>
+            </div>
+            <div class="portal-profile-card"><div class="portal-profile-avatar" id="portal-profile-avatar" aria-hidden="true">—</div>
+              <div class="portal-profile-identity"><strong id="portal-employee-name">—</strong><span id="portal-employee-position">—</span></div>
+            </div>
+            <dl class="portal-profile-grid">
+              <div><dt>Employee number</dt><dd id="portal-employee-number">—</dd></div>
+              <div><dt>Email address</dt><dd id="portal-employee-email">—</dd></div>
+              <div><dt>Department</dt><dd id="portal-employee-department">—</dd></div>
+              <div><dt>Hourly rate</dt><dd id="portal-employee-rate">—</dd></div>
+            </dl>
+            <p>For profile changes, contact your payroll administrator.</p>
+        </section>
+{% endblock %}

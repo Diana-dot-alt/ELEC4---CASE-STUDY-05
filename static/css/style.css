@@ -2092,6 +2092,67 @@ body textarea:not([disabled]):not([hidden]) {
 .welcome-workflow strong { color: #fffdf5; font-size: 14px; font-weight: 600; }
 .welcome-workflow small { color: #c3d1c3; font-size: 11px; }
 .login-welcome-footer { padding-top: 15px; border-top: 1px solid rgba(236, 232, 209, .19); color: #c3d1c3; font-size: 11px; }
+.welcome-info-links { display: inline-flex; align-items: center; gap: 8px; }
+.welcome-info-link { padding: 2px 0; border: 0; border-bottom: 1px solid rgba(245, 242, 231, .55); background: transparent; color: #fffdf5; font: inherit; cursor: pointer; }
+.welcome-info-link:hover { border-bottom-color: #f0c64e; color: #f0c64e; }
+.welcome-info-link:focus-visible { outline: 2px solid #f0c64e; outline-offset: 3px; }
+.login-info-dialog { width: min(820px, calc(100vw - 28px)); max-width: 820px; max-height: min(88vh, 780px); padding: 0; overflow: auto; border: 1px solid #dfe7df; border-radius: 12px; background: #fffefa; color: #29372f; box-shadow: 0 24px 70px rgba(13, 30, 21, .3); }
+.ui-comparison-dialog { width: min(1040px, calc(100vw - 28px)); max-width: 1040px; }
+.login-info-dialog::backdrop { background: rgba(15, 32, 23, .62); backdrop-filter: blur(3px); }
+.login-info-dialog-content { padding: clamp(18px, 4vw, 30px); }
+.login-info-dialog-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; margin-bottom: 22px; padding-bottom: 17px; border-bottom: 1px solid #e8ede7; }
+.login-info-dialog-header .eyebrow { color: #557860; }
+.login-info-dialog-header h2 { margin: 6px 0 4px; color: #243b32; font-family: var(--font-display); font-size: clamp(21px, 4vw, 28px); letter-spacing: -.5px; }
+.login-info-dialog-header p { margin: 0; color: #67766a; font-size: 13px; line-height: 1.5; }
+.login-info-close { flex: 0 0 36px; border-color: #e2e8e2; background: #fff; }
+.workflow-step-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.workflow-step-grid li { display: flex; gap: 12px; min-height: 126px; padding: 15px; border: 1px solid #e3eae2; border-radius: 9px; background: #f8faf6; }
+.workflow-step-grid li > span { display: grid; width: 30px; height: 30px; flex: 0 0 30px; place-items: center; border-radius: 9px; background: #e7f0e7; color: #386149; font-size: 11px; font-weight: 800; }
+.workflow-step-grid li > div { display: grid; align-content: start; gap: 6px; }
+.workflow-step-grid h3 { margin: 0; color: #2f4937; font-size: 14px; }
+.workflow-step-grid p { margin: 0; color: #657369; font-size: 12px; line-height: 1.55; }
+.workflow-step-grid small { margin-top: 3px; color: #477153; font-size: 10px; font-weight: 700; }
+.workflow-note { margin: 17px 0 0; padding: 11px 13px; border-left: 3px solid #779b7d; background: #f1f6ef; color: #596c5c; font-size: 11px; line-height: 1.5; }
+.ui-review-section + .ui-review-section { margin-top: 28px; padding-top: 24px; border-top: 1px solid #e8ede7; }
+.ui-review-section > h3 { margin: 0 0 7px; color: #2f4937; font-size: 19px; letter-spacing: -.3px; }
+.ui-review-intro { max-width: 800px; margin: 0 0 15px; color: #657369; font-size: 12px; line-height: 1.6; }
+.ui-review-shot-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.ui-comparison-card { min-width: 0; padding: 15px; border: 1px solid #e3e9e3; border-radius: 10px; background: #fbfcf9; }
+.ui-comparison-after { border-color: #b7d0bc; background: #f6faf4; }
+.ui-comparison-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.ui-comparison-label > span { padding: 4px 7px; border-radius: 4px; background: #e9ede8; color: #6a756b; font-size: 9px; font-weight: 800; letter-spacing: .8px; }
+.ui-comparison-after .ui-comparison-label > span { background: #e2f0e1; color: #376344; }
+.ui-comparison-label h4 { margin: 0; color: #34493a; font-size: 12px; text-align: right; }
+.ui-mini-preview { display: grid; min-height: 128px; grid-template-columns: auto 1fr; overflow: hidden; border: 1px solid #dfe5dc; border-radius: 7px; background: #fff; }
+.ui-mini-topnav { display: flex; grid-column: 1 / -1; align-items: center; gap: 10px; min-height: 29px; padding: 0 9px; border-bottom: 1px solid #e7ebe5; color: #7d897e; font-size: 8px; }
+.ui-mini-topnav span:first-child { margin-right: auto; color: #435c47; font-weight: 800; }
+.ui-mini-sidebar { display: grid; width: 44px; align-content: start; gap: 10px; padding: 11px 8px; background: #243b32; }
+.ui-mini-sidebar span { color: #fff; font-size: 8px; font-weight: 800; }
+.ui-mini-sidebar i { display: block; height: 5px; border-radius: 4px; background: #84998a; }
+.ui-mini-sidebar i:first-of-type { background: #d3e2d3; }
+.ui-mini-panel { display: grid; align-content: center; justify-items: start; gap: 9px; padding: 13px; }
+.ui-mini-line { width: 74%; height: 5px; border-radius: 5px; background: #e5e9e3; }
+.ui-mini-line-short { width: 42%; height: 7px; background: #bfc9be; }
+.ui-mini-flat-control, .ui-mini-inset-control { width: 100%; padding: 6px 8px; border-radius: 4px; color: #899188; font-size: 8px; }
+.ui-mini-flat-control { border: 1px solid #e6e9e4; background: #fff; }
+.ui-mini-inset-control { border: 1px solid #d5ddd3; background: #f1f4ef; box-shadow: inset 1px 2px 4px rgba(36, 59, 50, .12); }
+.ui-mini-flat-button, .ui-mini-raised-button { padding: 5px 11px; border-radius: 4px; font-size: 8px; }
+.ui-mini-flat-button { border: 1px solid #dfe4de; background: #f8f9f7; color: #778177; }
+.ui-mini-raised-button { background: #dff0df; box-shadow: 0 3px 7px rgba(40, 77, 50, .2); color: #315940; font-weight: 700; }
+.ui-shot-caption { margin: 9px 0 0; color: #6d7b6e; font-size: 10px; }
+.ui-login-preview { display: grid; min-height: 150px; align-content: start; gap: 8px; padding: 13px; border-radius: 7px; background: #244a38; color: #fffdf5; }
+.ui-login-preview > strong { width: max-content; padding: 5px 8px; border-radius: 3px; background: #f0c64e; color: #203229; font-size: 10px; }
+.ui-login-preview-headline { max-width: 250px; font-size: 13px; font-weight: 700; }
+.ui-login-preview-copy { max-width: 330px; color: #d3dfd3; font-size: 9px; line-height: 1.45; }
+.ui-login-preview-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 5px 12px; margin-top: auto; padding-top: 7px; border-top: 1px solid rgba(236, 232, 209, .2); color: #c3d1c3; font-size: 8px; }
+.ui-login-preview-footer i { color: #fffdf5; font-style: normal; }
+.ui-login-preview-after .ui-login-preview-footer i { color: #f0c64e; text-decoration: underline; text-underline-offset: 2px; }
+.ui-review-table-wrap { margin-top: 13px; overflow-x: auto; border: 1px solid #e3eae2; border-radius: 8px; }
+.ui-review-table { width: 100%; min-width: 680px; border-collapse: collapse; text-align: left; }
+.ui-review-table th { padding: 10px 12px; background: #edf3eb; color: #405d48; font-size: 10px; font-weight: 700; }
+.ui-review-table td { padding: 10px 12px; border-top: 1px solid #e9eee7; color: #58675a; font-size: 10px; line-height: 1.5; vertical-align: top; }
+.ui-review-table th:first-child, .ui-review-table td:first-child { width: 29%; }
+.ui-review-table th:nth-child(2), .ui-review-table td:nth-child(2) { width: 34%; }
 
 .login-panel-enter { animation: login-panel-enter .24s ease-out both; }
 @keyframes login-panel-enter { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: translateY(0); } }
@@ -2123,12 +2184,21 @@ body textarea:not([disabled]):not([hidden]) {
   .welcome-workflow-title { margin-bottom: 8px; }
   .welcome-workflow > div { grid-template-columns: 28px 1fr; padding: 10px 0; }
   .login-welcome-footer { font-size: 10px; }
+  .login-info-dialog { max-height: 92vh; }
+  .workflow-step-grid, .ui-review-shot-grid { grid-template-columns: 1fr; }
+  .workflow-step-grid li { min-height: auto; }
+  .ui-review-table { min-width: 610px; }
 }
 
 @media (max-width: 420px) {
   .login-welcome-header { align-items: flex-start; }
   .welcome-header-note { max-width: 118px; font-size: 8px; text-align: right; }
   .login-welcome-footer { align-items: flex-start; flex-direction: column; gap: 6px; }
+  .welcome-info-links { gap: 7px; }
+  .login-info-dialog-header p { font-size: 11px; }
+  .ui-review-section > h3 { font-size: 17px; }
+  .ui-comparison-label { align-items: flex-start; flex-direction: column; }
+  .ui-comparison-label h4 { text-align: left; }
 }
 
 /* Improve readability across staff and employee screens. */
@@ -2598,3 +2668,81 @@ body.login-page .login-help,
 body.login-page .portal-entry-link { font-size: 15px !important; }
 body.login-page .input-with-icon input { font-size: 16px !important; }
 body.login-page .login-submit { font-size: 15px !important; }
+/* Xendit payout dialog */
+.portal-request-form select { width: 100%; padding: 9px 10px; border: 1px solid #e1e6ee; border-radius: 5px; background: #fff; font: inherit; }
+.portal-request-form [disabled] { opacity: .6; cursor: not-allowed; }
+.payslip-list-table .review-open-button + .review-open-button { margin-left: 6px; }
+
+/* ---- Payroll clerk: payment status badges ---- */
+.pay-badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.pay-badge > span { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.pay-badge-paid { background: #e6f4ea; color: #2f7d4f; }
+.pay-badge-processing { background: #e8f0fb; color: #3a64a8; }
+.pay-badge-warn { background: #fdf3df; color: #98691a; }
+.pay-badge-failed { background: #fdeceb; color: #b3402f; }
+.pay-badge-none { background: #f0f1ee; color: #6d776f; }
+.payslip-list-table .pay-badge { font-size: 11px; }
+.payslip-list-table .payslip-actions { display: flex; gap: 6px; align-items: center; }
+.review-pay-button { border-color: #2f6b4d; background: #2f6b4d; color: #fff; }
+.review-pay-button:hover { border-color: #265a40; background: #265a40; }
+
+/* ---- Payroll clerk: Pay salary dialog ---- */
+#payout-dialog { width: min(480px, calc(100vw - 28px)); max-width: 480px; }
+#payout-dialog .portal-request-form { gap: 14px; padding: 22px; }
+#payout-dialog .dialog-heading h2 { font-size: 20px; }
+#payout-dialog .dialog-heading p { margin-top: 5px; color: #4d5e52; font-size: 15px; font-weight: 600; }
+#payout-dialog .form-field { gap: 7px; color: #3f4f44; font-size: 12px; font-weight: 600; }
+#payout-dialog .form-field > select,
+#payout-dialog .form-field > input { height: 42px; padding: 0 12px; border: 1px solid #cfd8d1; border-radius: 7px; background: #fff; color: #243b32; font-size: 14px; font-weight: 500; }
+#payout-dialog .form-field > input::placeholder { color: #9aa59d; }
+#payout-dialog .form-field > select:disabled,
+#payout-dialog .form-field > input:disabled { opacity: 1; border-color: #e3e8e4; background: #f3f5f2; color: #4d5e52; -webkit-text-fill-color: #4d5e52; cursor: not-allowed; }
+#payout-dialog .dialog-actions { gap: 8px; padding-top: 16px; }
+#payout-dialog .dialog-actions .button { min-height: 40px; padding: 0 16px; font-size: 13px; }
+#payout-dialog .dialog-actions .button:disabled { opacity: .55; cursor: not-allowed; }
+
+.payout-notice { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid #e3e8e4; border-radius: 9px; background: #f7f8f5; color: #3f4f44; font-size: 13px; line-height: 1.5; }
+.payout-notice-test { border-color: #efe0bd; background: #fffaf0; }
+.payout-notice-live { border-color: #efc4be; background: #fff4f2; }
+.payout-notice-demo { border-color: #cfdcf0; background: #f3f7fd; }
+.payout-notice-off { border-color: #efc4be; background: #fff4f2; }
+.payout-notice-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.payout-mode-chip { padding: 3px 8px; border-radius: 4px; background: rgba(36,59,50,.09); color: #3f4f44; font-size: 10px; font-weight: 700; letter-spacing: .8px; }
+.payout-notice-text { color: #243b32; font-size: 13px; font-weight: 600; }
+.payout-notice-reason { padding: 8px 10px; border-radius: 6px; background: rgba(179,64,47,.08); color: #8f3326; font-size: 12px; word-break: break-word; }
+.payout-notice-sub { color: #7a857d; font-size: 11px; }
+
+/* ---- Toasts ---- */
+.toast { font-size: 13px; border-left: 4px solid #8aa191; }
+.toast-success { border-left-color: #2f7d4f; }
+.toast-error { border-left-color: #b3402f; color: #7a2b20; }
+
+/* ---- Dashboard: Payroll summary card ---- */
+.summary-panel .chart-total { padding-bottom: 14px; }
+.summary-panel .chart-total strong { font-size: 26px; }
+.summary-panel .chart-total span { font-size: 12px; }
+#dashboard-chart-empty { margin: 0 17px; padding: 14px 0 18px; border-top: 1px solid #edf0f5; color: #5f6d63; font-size: 12px; line-height: 1.5; }
+
+/* ---- Rate configuration: View opens a popup ---- */
+.rate-details-dialog { width: min(680px, calc(100vw - 28px)); max-width: 680px; max-height: 90vh; padding: 0; overflow: auto; border: 1px solid #e2e8e3; border-radius: 12px; background: #fffefa; color: #29372f; box-shadow: 0 24px 70px rgba(13, 30, 21, .3); }
+.rate-details-dialog::backdrop { background: rgba(15, 32, 23, .55); backdrop-filter: blur(2px); }
+.rate-details-dialog-body { display: grid; gap: 16px; padding: 22px; }
+.rate-details-dialog .dialog-heading { align-items: flex-start; }
+.rate-details-dialog .dialog-heading h2 { margin: 6px 0 4px; color: #243b32; font-size: 19px; }
+.rate-details-dialog .dialog-heading p { margin: 0; color: #5f6d63; font-size: 13px; }
+.rate-details-dialog .dialog-heading .eyebrow { font-size: 10px; }
+.rate-details-head-actions { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; }
+.rate-details-dialog .rate-detail-status { font-size: 12px; padding: 6px 10px; }
+.rate-details-dialog .rate-rule-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.rate-details-dialog .rate-rule-card h3 { font-size: 14px; }
+.rate-details-dialog .rate-rule-value { font-size: 22px; }
+.rate-details-dialog .rate-rule-method { font-size: 12px; }
+.rate-details-dialog .rate-rule-limits { font-size: 12px; }
+.rate-details-dialog .rate-rule-limits strong { font-size: 13px; }
+.rate-details-dialog .overtime-detail { margin-top: 0; padding: 14px; }
+.rate-details-dialog .overtime-detail-icon svg { width: 18px; height: 18px; }
+.rate-details-dialog .overtime-detail-copy strong { font-size: 13px; }
+.rate-details-dialog .overtime-detail-copy small { font-size: 12px; }
+.rate-details-dialog .overtime-detail-value { font-size: 20px; }
+.rate-details-dialog .dialog-actions .button { min-height: 40px; padding: 0 18px; font-size: 13px; }
+@media (max-width: 520px) { .rate-details-dialog .rate-rule-grid { grid-template-columns: 1fr; } }

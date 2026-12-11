@@ -272,9 +272,17 @@ def reject_run(run_id):
 @csrf_required
 def reverse_run(run_id):
     db = get_db()
+    db.execute("BEGIN IMMEDIATE")
     row = db.execute("SELECT * FROM payroll_runs WHERE id=?", (run_id,)).fetchone()
     if not row:
         return jsonify({"success": False, "error": "Payroll run not found"}), 404
+    if db.execute(
+        """SELECT 1 FROM payslip_payouts po JOIN payroll_items pi ON pi.id=po.payroll_item_id
+           WHERE pi.payroll_run_id=?
+             AND po.status NOT IN ('FAILED','CANCELLED','REVERSED','REJECTED','COMPLIANCE_REJECTED','DEMO_SUCCEEDED')""",
+        (run_id,),
+    ).fetchone():
+        return jsonify({"success": False, "error": "This run already has salary payments and cannot be reversed"}), 409
     if row["status"] != "Approved":
         return jsonify({"success": False, "error": "Only approved runs can be reversed"}), 409
     db.execute("UPDATE payroll_runs SET status='Reversed' WHERE id=?", (run_id,))
