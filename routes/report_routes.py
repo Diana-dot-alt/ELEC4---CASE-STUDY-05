@@ -52,7 +52,7 @@ def payroll_register():
 
 @report_bp.get("/audit-logs")
 @login_required
-@role_required("office_head")
+@role_required("payroll_clerk", "office_head")
 def audit_logs():
     db = get_db()
     rows = db.execute(

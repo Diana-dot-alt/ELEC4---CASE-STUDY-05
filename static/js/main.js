@@ -32,7 +32,7 @@
         if (isProtectedPage) window.location.replace('/');
         return;
       }
-      const roleLabels = { payroll_clerk: 'Payroll Clerk', office_head: 'Office Head', employee: 'Employee' };
+      const roleLabels = { payroll_clerk: 'HR', office_head: 'Office Head', employee: 'Employee' };
       const accountName = data.employee?.full_name || data.user.username || data.user.email;
       document.querySelectorAll('.profile-copy strong').forEach((element) => {
         element.textContent = accountName;
@@ -714,7 +714,7 @@
           window.payrollApi.apiFetch('/api/me'),
         ]);
         rateSets = config.rate_sets;
-        isOfficeHead = me.user?.role === 'office_head';
+        isOfficeHead = ['payroll_clerk', 'office_head'].includes(me.user?.role);
         if (!rateSets.some((item) => item.id === selectedSetId)) selectedSetId = null;
         renderRateSets();
         return true;
@@ -801,7 +801,7 @@
         if (!await loadRateSets()) return;
         if (dialog.open) dialog.close();
         resetForm();
-        showToast('Rate set saved as a draft. An Office Head must verify it before payroll can use it.');
+        showToast('Rate set saved as a draft. It must be verified before payroll can use it.');
       } catch (error) {
         errorMessage.textContent = error.message;
         errorMessage.hidden = false;
@@ -1412,7 +1412,7 @@
         summary.deductions.textContent = moneyFormat.format(Number(run.total_deductions));
         summary.net.textContent = moneyFormat.format(Number(run.total_net));
         summary.caption.textContent = `${run.period_name} · ${run.run_number}`;
-        summary.resultStatus.textContent = `Saved as ${run.status}. Submit the run for Office Head review.`;
+        summary.resultStatus.textContent = `Saved as ${run.status}. Submit the run for review.`;
         tableFooter.hidden = true;
         tableFooter.innerHTML = '';
         resetButton.disabled = false;
@@ -1518,7 +1518,7 @@
           window.payrollApi.apiFetch('/api/me'),
         ]);
         runs = runData.payroll_runs;
-        isOfficeHead = me.user?.role === 'office_head';
+        isOfficeHead = ['payroll_clerk', 'office_head'].includes(me.user?.role);
         renderRuns();
       } catch (error) {
         showToast(error.message);
@@ -1556,7 +1556,7 @@
         approvalError.textContent = '';
         returnForm.hidden = true;
         actions.hidden = false;
-        submitButton.hidden = isOfficeHead || details.status !== 'Draft';
+        submitButton.hidden = details.status !== 'Draft';
         approveButton.hidden = !isOfficeHead || details.status !== 'Submitted';
         rejectButton.hidden = !isOfficeHead || details.status !== 'Submitted';
         returnNote.value = '';
@@ -2130,7 +2130,7 @@
       pipelineSelect.innerHTML = pipelineRuns.length
         ? pipelineRuns.map((run) => `<option value="${run.id}">#${run.id} · ${escapeHtml(run.pipeline_type)}</option>`).join('')
         : '<option value="">No pipeline runs</option>';
-      if (me.user?.role === 'office_head') {
+      if (['payroll_clerk', 'office_head'].includes(me.user?.role)) {
         const auditData = await window.payrollApi.apiFetch('/api/reports/audit-logs');
         auditEntries = auditData.audit_logs;
         renderAudit();

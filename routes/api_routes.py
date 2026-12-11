@@ -152,7 +152,7 @@ def create_config():
 
 @api_bp.post("/payroll-config/<int:rate_set_id>/verify")
 @login_required
-@role_required("office_head")
+@role_required("payroll_clerk", "office_head")
 @csrf_required
 def verify_config(rate_set_id):
     db = get_db()
