@@ -1825,8 +1825,10 @@
     const payoutRefresh = document.querySelector('#payout-refresh');
     let payoutItemId = null;
     let payoutAmount = 0;
+    let payoutPollTimer = null;
 
-    const openPayout = async (itemId) => {
+    const openPayout = async (itemId, attempt = 0) => {
+      clearTimeout(payoutPollTimer);
       try {
         const info = await window.payrollApi.apiFetch(`/api/payouts/payslips/${itemId}`);
         payoutItemId = itemId;
@@ -1865,12 +1867,21 @@
         notice.innerHTML = `<div class="payout-notice-top"><span class="payout-mode-chip">${modeChip}</span>${
           payout ? payoutBadge(payout.status) : ''}</div>
           <div class="payout-notice-text">${escapeHtml(hint || modeNote)}</div>${reason}
-          <div class="payout-notice-sub">${escapeHtml(modeNote)}${payout ? ` (${escapeHtml(payout.status)})` : ''}</div>`;
+          ${hint ? `<div class="payout-notice-sub">${escapeHtml(modeNote)}${payout ? ` (${escapeHtml(payout.status)})` : ''}</div>` : ''}`;
         payoutSend.disabled = info.mode === 'off' || (locked && !unconfirmed);
         payoutSend.textContent = unconfirmed ? 'Retry payment' : 'Send payment';
         payoutRefresh.disabled = info.mode === 'off' || info.mode === 'demo' || !payout;
         payoutRefresh.textContent = 'Check status';
         if (!payoutDialog.open) payoutDialog.showModal();
+        // While Xendit is still processing, ask again every 5 seconds (up to 5 minutes),
+        // so the status turns to Paid on its own without pressing Check status.
+        if (label === 'Processing' && (info.mode === 'test' || info.mode === 'live') && attempt < 60) {
+          payoutPollTimer = setTimeout(() => {
+            if (payoutDialog.open && payoutItemId === itemId) openPayout(itemId, attempt + 1);
+          }, 5000);
+        } else if (attempt > 0) {
+          reloadPayslips().catch((error) => showToast(error.message));
+        }
       } catch (error) {
         showToast(error.message);
       }
@@ -1912,6 +1923,7 @@
     });
     payoutRefresh.addEventListener('click', () => runPayoutAction(`/api/payouts/payslips/${payoutItemId}/refresh`));
     document.querySelector('#payout-close').addEventListener('click', () => payoutDialog.close());
+    payoutDialog.addEventListener('close', () => clearTimeout(payoutPollTimer));
     document.querySelectorAll('[data-close-payslip]').forEach((button) => button.addEventListener('click', () => dialog.close()));
     dialog.addEventListener('click', (event) => {
       if (event.target === dialog) dialog.close();
