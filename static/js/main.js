@@ -1277,10 +1277,10 @@
       (!item.effective_to || item.effective_to >= period.end_date)
     );
     const clearResult = () => {
-      summary.employees.textContent = '?';
-      summary.gross.textContent = '?';
-      summary.deductions.textContent = '?';
-      summary.net.textContent = '?';
+      summary.employees.textContent = '—';
+      summary.gross.textContent = '—';
+      summary.deductions.textContent = '—';
+      summary.net.textContent = '—';
       summary.caption.textContent = 'Run payroll to create a saved draft for review.';
       summary.resultStatus.textContent = 'No payroll run created.';
       tableBody.innerHTML = '<tr class="payroll-empty-row"><td colspan="6">Choose a period with time records, then select Compute payroll.</td></tr>';
@@ -1324,9 +1324,11 @@
           `<option value="${item.id}">${escapeHtml(item.name)} (${escapeHtml(item.start_date)} – ${escapeHtml(item.end_date)})</option>`
         ).join('');
         updateInputs();
+        return true; /* psu-fixes-v1 */
       } catch (error) {
         summary.inputStatus.textContent = error.message;
         computeButton.disabled = true;
+        return false;
       }
     };
 

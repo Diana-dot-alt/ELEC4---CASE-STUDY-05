@@ -2746,3 +2746,10 @@ body.login-page .login-submit { font-size: 15px !important; }
 .rate-details-dialog .overtime-detail-value { font-size: 20px; }
 .rate-details-dialog .dialog-actions .button { min-height: 40px; padding: 0 18px; font-size: 13px; }
 @media (max-width: 520px) { .rate-details-dialog .rate-rule-grid { grid-template-columns: 1fr; } }
+
+/* psu-fixes-v1: tighter login brand panel + compact empty payroll table */
+.login-brand-panel { justify-content: center; gap: clamp(36px, 7vh, 72px); }
+.login-brand-panel .brand-message { margin: 0; padding: 0; }
+.login-panel-footer { margin-top: 0; }
+.payroll-empty-row td { padding: 28px 16px; height: auto; }
+.time-entry-error { margin: 0 0 12px; color: #b42318; font-size: 12px; }

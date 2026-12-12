@@ -188,3 +188,54 @@ def list_imports():
 def request_user_id():
     from flask import session
     return session.get("user_id")
+
+
+# psu-fixes-v1: manual single time-record entry
+@time_record_bp.post("")
+@login_required
+@role_required("payroll_clerk")
+@csrf_required
+def create_time_record():
+    data = request.get_json(silent=True) or {}
+    db = get_db()
+    employee = db.execute("SELECT * FROM employees WHERE id = ?", (data.get("employee_id"),)).fetchone()
+    work_date = str(data.get("work_date", "")).strip()
+    time_in = str(data.get("time_in", "")).strip()
+    time_out = str(data.get("time_out", "")).strip()
+    try:
+        break_minutes = int(data.get("break_minutes", 0))
+        if break_minutes < 0:
+            raise ValueError
+    except (TypeError, ValueError):
+        return jsonify({"success": False, "error": "Break minutes must be a whole non-negative number"}), 400
+    if not employee:
+        return jsonify({"success": False, "error": "Employee not found"}), 404
+    if employee["status"] != "Active":
+        return jsonify({"success": False, "error": "Employee is inactive"}), 409
+    try:
+        datetime.strptime(work_date, "%Y-%m-%d")
+    except ValueError:
+        return jsonify({"success": False, "error": "Work date must use YYYY-MM-DD"}), 400
+    if not valid_time(time_in) or not valid_time(time_out):
+        return jsonify({"success": False, "error": "Time values must use 24-hour HH:MM"}), 400
+    elapsed = int((datetime.strptime(time_out, "%H:%M") - datetime.strptime(time_in, "%H:%M")).total_seconds() / 60)
+    if elapsed <= 0:
+        return jsonify({"success": False, "error": "Clock-out must be later than clock-in"}), 400
+    if break_minutes >= elapsed:
+        return jsonify({"success": False, "error": "Break minutes must be less than shift duration"}), 400
+    if db.execute(
+        "SELECT 1 FROM time_records WHERE employee_id=? AND work_date=? AND time_in=? AND time_out=?",
+        (employee["id"], work_date, time_in, time_out),
+    ).fetchone():
+        return jsonify({"success": False, "error": "Duplicate employee/date/time record"}), 409
+    net = elapsed - break_minutes
+    cursor = db.execute(
+        """INSERT INTO time_records
+           (employee_id, work_date, time_in, time_out, break_minutes, regular_hours, overtime_hours)
+           VALUES (?, ?, ?, ?, ?, ?, ?)""",
+        (employee["id"], work_date, time_in, time_out, break_minutes,
+         str(round(min(net, 480) / 60, 2)), str(round(max(net - 480, 0) / 60, 2))),
+    )
+    db.commit()
+    audit(db, "time_record_created", "time_record", cursor.lastrowid, f"{employee['employee_number']} {work_date}")
+    return jsonify({"success": True, "id": cursor.lastrowid}), 201
